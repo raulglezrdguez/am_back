@@ -15,6 +15,7 @@ import { type ApolloContext } from "./config/apollo.context.ts";
 import { TRUST_PROXY } from "./config/index.ts";
 import { createRateLimitMiddlewares } from "./middlewares/rateLimit.ts";
 import { notFound } from "./errors/appError.ts";
+import { createAuthRouter } from "./api/routes/auth.routes.ts";
 
 export const createServer = async () => {
   const app = express();
@@ -38,6 +39,14 @@ export const createServer = async () => {
   app.use(metricsMiddleware);
   app.use(rateLimitMiddleware);
   app.use(express.json({ limit: "100kb" }));
+
+  // Rutas REST de autenticación.
+  // Se construyen aquí (no al importar el módulo) para que el rate limit
+  // use el store de Redis ya conectado en index.ts.
+  //
+  // CORS: cors() abierto por compatibilidad. Restringir `origin` a la
+  // allowlist del frontend en producción.
+  app.use("/api/auth", cors<cors.CorsRequest>(), createAuthRouter());
 
   app.use(
     "/graphql",
