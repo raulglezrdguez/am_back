@@ -1,5 +1,4 @@
 import request from "supertest";
-import jwt from "jsonwebtoken";
 import {
   beforeAll,
   afterAll,
@@ -10,8 +9,8 @@ import {
 } from "@jest/globals";
 import { createServer } from "../../app.ts";
 import User from "../../models/user.model.ts";
-import { JWT_SECRET } from "../../config/index.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
+import { testToken } from "./auth.helper.ts";
 
 let httpServer: import("http").Server;
 let apolloServer: import("@apollo/server").ApolloServer<any>;
@@ -35,27 +34,35 @@ afterEach(async () => {
 
 const gql = (query: string) => ({ query });
 const tokenFor = (user: any) =>
-  jwt.sign(
-    { id: user._id, email: user.email, status: 1, role: user.role },
-    JWT_SECRET as string,
-  );
+  testToken(user._id);
 
 describe("contrato de errores GraphQL", () => {
-  it("signup duplicado → CONFLICT sin E11000/índice/email", async () => {
-    await request(httpServer)
-      .post("/graphql")
-      .send(
-        gql(
-          `mutation { signup(input:{name:"Alice",email:"alice@x.com",password:"secret"}){ id } }`,
-        ),
-      )
-      .expect(200);
+  it("email duplicado en updateUser → CONFLICT sin E11000/índice/email", async () => {
+    const admin = await User.create({
+      name: "Admin",
+      email: "admin@x.com",
+      role: 0,
+      status: 1,
+    });
+    await User.create({
+      name: "Alice",
+      email: "alice@x.com",
+      role: 1,
+      status: 1,
+    });
+    const other = await User.create({
+      name: "Bob",
+      email: "bob@x.com",
+      role: 1,
+      status: 1,
+    });
 
     const res = await request(httpServer)
       .post("/graphql")
+      .set("Authorization", `Bearer ${tokenFor(admin)}`)
       .send(
         gql(
-          `mutation { signup(input:{name:"Alice",email:"alice@x.com",password:"secret"}){ id } }`,
+          `mutation { updateUser(id:"${other._id}", input:{email:"alice@x.com"}){ id } }`,
         ),
       )
       .expect(200);

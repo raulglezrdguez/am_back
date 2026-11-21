@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import request from "supertest";
 
 import { createServer } from "../../app.ts";
@@ -7,7 +6,7 @@ import Patient from "../../models/patient.model.ts";
 import Exam from "../../models/exam.model.ts";
 import Stat from "../../models/stat.model.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
-import { JWT_SECRET } from "../../config/index.ts";
+import { testToken } from "./auth.helper.ts";
 
 let httpServer: import("http").Server;
 let apolloServer: import("@apollo/server").ApolloServer<any>;
@@ -72,12 +71,7 @@ describe("Stat graphql", () => {
       answers: [{ id: "Q1", answer: "Yes" }],
     });
 
-    if (!JWT_SECRET)
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    const token = jwt.sign(
-      { id: user._id, email: user.email, status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id);
 
     let query = `{
         getStatById(id: "${stat._id.toString()}") {
@@ -151,12 +145,7 @@ describe("Stat graphql", () => {
       answers: [{ id: "Q1", answer: "Yes" }],
     });
 
-    if (!JWT_SECRET)
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    const token = jwt.sign(
-      { id: user._id, email: user.email, status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id);
 
     let query = `{
         getStatsByPatient(id: "${patient._id.toString()}") {
@@ -232,12 +221,7 @@ describe("Stat graphql", () => {
       answers: [{ id: "Q1", answer: "Yes" }],
     });
 
-    if (!JWT_SECRET)
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    const token = jwt.sign(
-      { id: user._id, email: user.email, status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id);
 
     let query = `{
         getStatsByExam(id: "${exam._id.toString()}") {
@@ -286,7 +270,6 @@ describe("Stat graphql", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -350,13 +333,7 @@ describe("Stat graphql", () => {
         }
     }`;
 
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: user._id, email: user.email, role: 1, status: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id);
 
     let res = await request(httpServer)
       .post("/graphql")
@@ -401,12 +378,7 @@ describe("Stat graphql", () => {
       public: false,
     });
 
-    if (!JWT_SECRET)
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    const token = jwt.sign(
-      { id: user._id, email: user.email, status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id);
 
     const mutation = `
           mutation {

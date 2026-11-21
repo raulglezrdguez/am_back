@@ -1,7 +1,7 @@
 import { asAuditId, auditResolvers } from "../audit.ts";
 import { type ApolloContext } from "../../config/apollo.context.ts";
 import * as userService from "../../services/user.service.ts";
-import type { CreateUserInput, UpdateUserInput } from "../../types/user.d.ts";
+import type { UpdateUserInput } from "../../types/user.d.ts";
 import { unauthenticated } from "../../errors/appError.ts";
 import { gqlError } from "../authz.ts";
 import { GraphQLError } from "graphql";
@@ -20,8 +20,8 @@ const Query = {
 };
 
 const Mutation = {
-  signup: (_: any, { input }: { input: CreateUserInput }) =>
-    userService.createUser(input),
+  // El registro ocurre en el cliente con Firebase SDK + POST /api/auth/sync-user.
+  // No existe signup GraphQL: crearía un perfil sin identidad en Firebase.
   updateUser: (
     _: any,
     { id, input }: { id: string; input: UpdateUserInput },
@@ -85,10 +85,6 @@ export default {
     },
   }),
   Mutation: auditResolvers(Mutation, {
-    signup: {
-      resourceType: "User",
-      resourceId: (_args, result) => asAuditId(result?._id?.toString()),
-    },
     updateUser: {
       resourceType: "User",
       resourceId: (args) => asAuditId(args.id),

@@ -1,6 +1,6 @@
 # GraphQL API Server
 
-A production-ready GraphQL API built with Apollo Server, Express and MongoDB, featuring JWT authentication, Firebase integration and comprehensive testing.
+A production-ready GraphQL API built with Apollo Server, Express and MongoDB, featuring Firebase Authentication, a MongoDB profile mirror and comprehensive testing.
 
 ## Deployment
 
@@ -9,9 +9,9 @@ This API is deployed to a private environment. Access is restricted to authorize
 ## Features
 
 - 🚀 **GraphQL API** - Apollo Server v5 with Express 5 integration
-- 🔐 **Secure Authentication** - JWT-based auth with bcrypt password hashing
+- 🔐 **Secure Authentication** - Firebase Authentication (ID tokens verified by the Admin SDK); no passwords stored in MongoDB
 - 🗄️ **Database** - MongoDB with Mongoose ODM
-- 📱 **Firebase Integration** - User management
+- 📱 **Firebase Integration** - Registration, login (email/password and Google), email verification and password reset handled by the Firebase client SDK
 - 🛡️ **Security** - Rate limiting, CORS protection, and input validation
 - 📝 **Logging** - Structured logging with Pino
 - 🧪 **Testing** - Jest unit and integration tests with in-memory MongoDB
@@ -61,9 +61,6 @@ NODE_ENV=development
 MONGO_URI=mongodb://localhost:27017/your-database-name
 # or for MongoDB Atlas
 # MONGO_URI=mongodb+srv://<username>:<password>@cluster0.xxx.mongodb.net/<database-name>
-
-# JWT
-JWT_SECRET=<generate with: openssl rand -base64 48>
 
 # Firebase (download from Firebase Console)
 FIREBASE_SERVICE_ACCOUNT=<base64 of service-account.json — see steps below>
@@ -152,7 +149,6 @@ Scripts (always with the admin/archiver user, never with the app user):
 
 Requirements: replica set (write concern `majority`), `authSource=admin` in the URIs, and `MONGO_AUDIT_URI` mandatory in production.
 
-
 ## Docker
 
 ```bash
@@ -189,7 +185,7 @@ GET /health
 | **GraphQL**     | Apollo Server 5            |
 | **HTTP Server** | Express 5                  |
 | **Database**    | MongoDB 6.x + Mongoose 8.x |
-| **Auth**        | JWT + bcrypt               |
+| **Auth**        | Firebase Authentication    |
 | **Firebase**    | Firebase Admin SDK         |
 | **Testing**     | Jest 30 + Supertest        |
 | **Logging**     | Pino                       |
@@ -197,16 +193,16 @@ GET /health
 
 ### Security features
 
-- **Fail-fast environment validation**: app refuses to start without `MONGO_URI`, `JWT_SECRET` (≥32 chars) and `FIREBASE_SERVICE_ACCOUNT`
-- **JWT authentication**: stateless, HS256 with validated secret
-- **Firebase email verification**: unverified emails are rejected before provisioning
-- **Token revocation checks**: `verifyIdToken`/`verifySessionCookie` run with `checkRevoked: true`
-- **No auto-provisioning**: new Firebase users are created with `status: 0` pending manual approval
+- **Fail-fast environment validation**: app refuses to start without `MONGO_URI`; Firebase credentials are required at boot when `AUTH_FIREBASE_REQUIRED=true`
+- **Firebase ID tokens**: verified with `verifyIdToken(token, true)` (`checkRevoked`); no local JWT or bcrypt
+- **REST auth**: `POST /api/auth/sync-user`, `POST /api/auth/logout`, `POST /api/auth/forgot-password`, `POST /api/auth/email-verification-requested`, `GET /api/auth/me`
+- **Email/password reset**: handled entirely by the Firebase client SDK; the backend only records the intent
+- **No auto-provisioning**: `sync-user` is the only writer of the `User` mirror (upsert by `firebaseUid`)
+- **Token revocation checks**: logout revokes refresh tokens (`AUTH_REVOKE_ON_LOGOUT`)
 - **IDOR protections**: all resource queries are scoped by `author`, returning `NOT_FOUND` for foreign resources
 - **Rate limiting**: prevents brute force and enumeration
 - **CORS**: strict origin whitelist
 - **Introspection & playground disabled in production**
-- **Password hashing**: bcrypt with salt rounds
 
 ## Contributing
 

@@ -29,7 +29,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -59,7 +58,6 @@ describe("ExamServise", () => {
     const otherUser = await User.create({
       name: "Ana",
       email: "ana@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -83,7 +81,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -112,7 +109,6 @@ describe("ExamServise", () => {
     const otherUser = await User.create({
       name: "Any",
       email: "any@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -136,7 +132,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -165,7 +160,6 @@ describe("ExamServise", () => {
     const otherUser = await User.create({
       name: "Any",
       email: "any@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -231,7 +225,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -270,7 +263,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -304,7 +296,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -349,7 +340,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -400,7 +390,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -481,7 +470,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -514,7 +502,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -590,7 +577,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -672,7 +658,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -785,7 +770,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });
@@ -826,7 +810,6 @@ describe("ExamServise", () => {
     const user = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 1,
       status: 1,
     });

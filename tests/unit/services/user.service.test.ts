@@ -21,15 +21,13 @@ describe("UserService", () => {
     const input: CreateUserInput = {
       name: "Ana",
       email: "ana@test.com",
-      password: "1234",
     };
     const user = await userService.createUser(input);
     expect(user).toMatchObject({ name: "Ana", email: "ana@test.com" });
-    expect(user.password).not.toBe("1234"); // debe estar hasheado
   });
 
   it("should find by email", async () => {
-    await User.create({ name: "Bob", email: "bob@test.com", password: "5678" });
+    await User.create({ name: "Bob", email: "bob@test.com" });
     const user = await userService.findByEmail("bob@test.com");
     expect(user).not.toBeNull();
     expect(user?.email).toBe("bob@test.com");
@@ -41,8 +39,8 @@ describe("UserService", () => {
   });
 
   it("should return all users", async () => {
-    await User.create({ name: "Bob", email: "bob@test.com", password: "5678" });
-    await User.create({ name: "Ana", email: "ana@test.com", password: "1234" });
+    await User.create({ name: "Bob", email: "bob@test.com" });
+    await User.create({ name: "Ana", email: "ana@test.com" });
     const users = await userService.listUsers();
     expect(users.length).toBe(2);
   });
@@ -51,7 +49,6 @@ describe("UserService", () => {
     const createdUser = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
     });
     const user = await userService.getUserById(createdUser._id.toString());
     expect(user).not.toBeNull();
@@ -62,7 +59,6 @@ describe("UserService", () => {
     const createdUser = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
     });
     const updatedUser = await userService.updateUser(
       createdUser._id.toString(),
@@ -76,7 +72,6 @@ describe("UserService", () => {
     const createdUser = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
     });
     await userService.deleteUser(createdUser._id.toString());
     const user = await User.findById(createdUser._id.toString());
@@ -87,7 +82,6 @@ describe("UserService", () => {
     const createdUser = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       role: 0,
     });
     const updatedUser = await userService.updateUserRole(
@@ -102,7 +96,6 @@ describe("UserService", () => {
     const createdUser = await User.create({
       name: "Bob",
       email: "bob@test.com",
-      password: "5678",
       status: 0,
     });
     const updatedUser = await userService.updateUserStatus(

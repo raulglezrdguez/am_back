@@ -59,7 +59,7 @@ const storeFor = (prefix: string) =>
  * No incluye la URL ni el body; solo método, ruta normalizada y sujeto.
  */
 const onLimitReached =
-  (scope: "global" | "graphql" | "operation") =>
+  (scope: "global" | "graphql" | "operation" | "auth") =>
   (req: Request, res: Response) => {
     rateLimitExceededTotal.inc({ scope });
 
@@ -138,4 +138,37 @@ export function createRateLimitMiddlewares() {
   });
 
   return { rateLimitMiddleware, graphqlRateLimit };
+}
+
+/**
+ * Limiter específico para /api/auth/*.
+ *
+ * Debe invocarse al construir el router (createAuthRouter), no al importar
+ * el módulo: así `storeFor` ve el cliente Redis ya conectado y el límite es
+ * compartido entre pods. En tests (NODE_ENV=test) se salta.
+ */
+export function createAuthRateLimit(options: {
+  prefix: string;
+  windowMs: number;
+  limit: number;
+}) {
+  return rateLimit({
+    windowMs: options.windowMs,
+    limit: NODE_ENV === "test" ? 100_000 : options.limit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    ipv6Subnet: 56,
+    store: storeFor(`rl:auth:${options.prefix}:`),
+    passOnStoreError: true,
+    skip: () => NODE_ENV === "test",
+    handler: (req, res, _next, opts) => {
+      onLimitReached("auth")(req, res);
+      res.status(opts.statusCode).json({
+        success: false,
+        data: null,
+        message: "Too many requests, try again later.",
+        code: "TOO_MANY_REQUESTS",
+      });
+    },
+  });
 }

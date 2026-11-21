@@ -1,18 +1,11 @@
-import bcrypt from "bcrypt";
 import User, { USER_ROLES, USER_STATUSES } from "../models/user.model.ts";
 import { UPDATE_OPTS } from "./utils.ts";
 import type { CreateUserInput } from "../types/user.d.ts";
 import { badInput, notFound } from "../errors/appError.ts";
 
-export const createUser = async (input: CreateUserInput) => {
-  if (input.password) {
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(input.password, salt);
-    input.password = hashedPassword;
-  }
-
-  return await User.create(input);
-};
+export const createUser = async (input: CreateUserInput) =>
+  // Solo perfil: las credenciales viven en Firebase. No hay password.
+  await User.create(input);
 export const findByEmail = async (email: string) =>
   await User.findOne({ email }).lean();
 export const listUsers = async () => await User.find({}).lean();
@@ -21,18 +14,9 @@ export const updateUser = async (
   id: string,
   input: Partial<CreateUserInput>,
 ) => {
-  // Nunca permitir cambiar password por esta vía sin hash; y nunca permitir
-  // cambiar role/status desde updateUser (tienen sus propios endpoints).
-  const { password, ...rest } = input;
-
-  const patch: Record<string, unknown> = { ...rest };
-
-  if (password) {
-    const salt = await bcrypt.genSalt(10);
-    patch.password = await bcrypt.hash(password, salt);
-  }
-
-  const user = await User.findByIdAndUpdate(id, patch, UPDATE_OPTS);
+  // role/status tienen sus propios endpoints; la contraseña se gestiona en
+  // Firebase y nunca pasa por aquí.
+  const user = await User.findByIdAndUpdate(id, input, UPDATE_OPTS);
   if (!user) throw notFound("Resource not found");
   return user;
 };

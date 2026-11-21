@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import request from "supertest";
 import { Types } from "mongoose";
 
@@ -7,7 +6,7 @@ import User from "../../models/user.model.ts";
 import Patient from "../../models/patient.model.ts";
 
 import { closeTestDB, connectTestDB } from "./setup.ts";
-import { JWT_SECRET } from "../../config/index.ts";
+import { testToken } from "./auth.helper.ts";
 
 let httpServer: import("http").Server;
 let apolloServer: import("@apollo/server").ApolloServer<any>;
@@ -88,13 +87,7 @@ describe("Patient Resolvers", () => {
         public: false,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -174,13 +167,7 @@ describe("Patient Resolvers", () => {
         public: false,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -226,13 +213,7 @@ describe("Patient Resolvers", () => {
         public: false,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -282,13 +263,7 @@ describe("Patient Resolvers", () => {
         public: true,
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       let res = await request(httpServer)
         .post("/graphql")
@@ -323,13 +298,7 @@ describe("Patient Resolvers", () => {
         status: 1,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -398,13 +367,7 @@ describe("Patient Resolvers", () => {
         status: 1,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -448,13 +411,7 @@ describe("Patient Resolvers", () => {
         owner: user._id,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `
           mutation {
@@ -528,13 +485,7 @@ describe("Patient Resolvers", () => {
         owner: otherUser._id,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")
@@ -576,13 +527,7 @@ describe("Patient Resolvers", () => {
         public: false,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `
           mutation {
@@ -650,13 +595,7 @@ describe("Patient Resolvers", () => {
         public: true,
       });
 
-      if (!JWT_SECRET)
-        throw new Error("JWT_SECRET is not defined in environment variables");
-
-      const token = jwt.sign(
-        { id: user._id, email: user.email, role: 1, status: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `
           mutation {

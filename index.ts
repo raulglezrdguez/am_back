@@ -6,7 +6,12 @@ import type { ApolloServer } from "@apollo/server";
 import mongoose from "mongoose";
 
 import { connectDB } from "./config/db.ts";
-import { PORT, SHUTDOWN_TIMEOUT_MS } from "./config/index.ts";
+import {
+  AUTH_FIREBASE_REQUIRED,
+  PORT,
+  SHUTDOWN_TIMEOUT_MS,
+} from "./config/index.ts";
+import { isFirebaseInitialized } from "./config/firebase.ts";
 import { createServer } from "./app.ts";
 import { logger, sanitizeError } from "./middlewares/logger.ts";
 import { connectRedis, redisClient } from "./middlewares/rateLimit.ts";
@@ -61,6 +66,14 @@ process.on("unhandledRejection", (reason) => {
   logger.fatal({ err: sanitizeError(reason) }, "unhandled_rejection");
   void shutdown("unhandledRejection", 1);
 });
+
+// Fail-fast opcional: cuando la auth es Firebase-only, arrancar sin
+// credenciales solo produce 503 en todos los endpoints de auth.
+// Activar con AUTH_FIREBASE_REQUIRED=true tras el cutover.
+if (AUTH_FIREBASE_REQUIRED && !isFirebaseInitialized()) {
+  logger.fatal("firebase_auth_required_but_not_initialized");
+  process.exit(1);
+}
 
 try {
   await connectDB();

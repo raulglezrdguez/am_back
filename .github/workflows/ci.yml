@@ -31,7 +31,6 @@ jobs:
       # explícitamente en el job de integración de auditoría.
       MONGO_AUDIT_URI: ""
       REDIS_URL: redis://127.0.0.1:6379
-      JWT_SECRET: test-secret-with-at-least-32-characters
       FIREBASE_SERVICE_ACCOUNT: test
       AUDIT_ENABLED: "true"
       AUDIT_FAIL_CLOSED: "true"
@@ -176,7 +175,6 @@ jobs:
           # OJO: connectDB rechaza "127.0.0.1" en producción. Usa localhost.
           MONGO_URI: mongodb://localhost:27018/am_test?replicaSet=rs0&directConnection=true
           MONGO_AUDIT_URI: mongodb://localhost:27019/am_audit?replicaSet=rs0&directConnection=true
-          JWT_SECRET: ci-secret-with-at-least-32-characters
           REDIS_URL: redis://127.0.0.1:6379
           AUDIT_ENABLED: "true"
           AUDIT_FAIL_CLOSED: "true"

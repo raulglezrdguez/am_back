@@ -1,11 +1,10 @@
-import jwt from "jsonwebtoken";
 import request from "supertest";
 
 import { createServer } from "../../app.ts";
 import User from "../../models/user.model.ts";
 import Diagram from "../../models/diagram.model.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
-import { JWT_SECRET } from "../../config/index.ts";
+import { testToken } from "./auth.helper.ts";
 
 let httpServer: import("http").Server;
 let apolloServer: import("@apollo/server").ApolloServer<any>;
@@ -53,13 +52,7 @@ describe("Diagram Resolvers", () => {
         author: user._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const query = `{
         myDiagrams {
@@ -107,13 +100,7 @@ describe("Diagram Resolvers", () => {
         author: user._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const query = `{
         myDiagram(id: "${diagram._id.toString()}") {
@@ -262,13 +249,7 @@ describe("Diagram Resolvers", () => {
         },
       ]);
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: adminUser._id, email: adminUser.email, status: 1, role: 0 },
-        JWT_SECRET,
-      );
+      const token = testToken(adminUser._id);
 
       const query = `{
         rootDiagrams {
@@ -314,13 +295,7 @@ describe("Diagram Resolvers", () => {
         author: normalUser._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: adminUser._id, email: adminUser.email, status: 1, role: 0 },
-        JWT_SECRET,
-      );
+      const token = testToken(adminUser._id);
 
       const query = `{
         rootDiagram(id: "${diagram._id.toString()}") {
@@ -358,13 +333,7 @@ describe("Diagram Resolvers", () => {
         role: 1,
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `mutation {
         createDiagram(input: {
@@ -464,13 +433,7 @@ describe("Diagram Resolvers", () => {
         role: 1,
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `mutation {
         createDiagram(input: {
@@ -502,13 +465,7 @@ describe("Diagram Resolvers", () => {
     });
 
     it("fails to create diagram when user does not exist", async () => {
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: "609e129e1c4ae12f34567890", email: "nonexistent@example.com" },
-        JWT_SECRET,
-      );
+      const token = testToken("609e129e1c4ae12f34567890");
 
       const mutation = `mutation {
         createDiagram(input: {
@@ -557,13 +514,7 @@ describe("Diagram Resolvers", () => {
         author: user._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `mutation {
         updateDiagram(id: "${diagram._id.toString()}", input: {
@@ -638,13 +589,7 @@ describe("Diagram Resolvers", () => {
         author: user._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `mutation {
         deleteDiagram(id: "${diagram._id.toString()}") {
@@ -699,13 +644,7 @@ describe("Diagram Resolvers", () => {
         role: 1,
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const mutation = `mutation {
         deleteDiagram(id: "609e129e1c4ae12f34567890") {
@@ -751,13 +690,7 @@ describe("Diagram Resolvers", () => {
         author: authorUser._id.toString(),
       });
 
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: otherUser._id, email: otherUser.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(otherUser._id);
 
       const mutation = `mutation {
         deleteDiagram(id: "${diagram._id.toString()}") {

@@ -36,7 +36,6 @@ describe("Stat service", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
-        password: "5678",
         role: 1,
         status: 1,
       });
@@ -97,7 +96,6 @@ describe("Stat service", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
-        password: "5678",
         role: 1,
         status: 1,
       });
@@ -177,7 +175,6 @@ describe("Stat service", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
-        password: "5678",
         role: 1,
         status: 1,
       });
@@ -249,7 +246,6 @@ describe("Stat service", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
-        password: "5678",
         role: 1,
         status: 1,
       });
@@ -319,7 +315,6 @@ describe("Stat service", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
-        password: "5678",
         role: 1,
         status: 1,
       });

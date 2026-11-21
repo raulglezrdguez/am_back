@@ -1,4 +1,3 @@
-import jwt from "jsonwebtoken";
 import request from "supertest";
 import {
   describe,
@@ -11,7 +10,7 @@ import {
 } from "@jest/globals";
 import { createServer } from "../../app.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
-import { JWT_SECRET } from "../../config/index.ts";
+import { testToken } from "./auth.helper.ts";
 import User from "../../models/user.model.ts";
 import Patient from "../../models/patient.model.ts";
 import AuditLog from "../../models/auditLog.model.ts";
@@ -44,16 +43,17 @@ afterEach(async () => {
 
 describe("auditoría PHI", () => {
   it("registra una lectura con usuario, recurso y requestId", async () => {
-    const user = await User.create({ name: "U", email: "u@test.com" });
+    const user = await User.create({
+      name: "U",
+      email: "u@test.com",
+      firebaseUid: "firebaseuid",
+    });
     const patient = await Patient.create({
       identifier: "P-AUDIT",
       name: "Paciente",
       owner: user._id,
     });
-    const token = jwt.sign(
-      { id: user._id.toString(), email: user.email },
-      JWT_SECRET,
-    );
+    const token = testToken(user._id.toString());
 
     const res = await request(httpServer)
       .post("/graphql")
@@ -94,19 +94,14 @@ describe("auditoría PHI", () => {
       const user = await User.create({
         name: "Bob",
         email: "bob@test.com",
+        firebaseUid: "firebaseuid",
       });
       const patient = await Patient.create({
         identifier: "P123",
         name: "Alice",
         owner: `${user._id}`,
       });
-      if (!JWT_SECRET) {
-        throw new Error("JWT_SECRET is not defined in environment variables");
-      }
-      const token = jwt.sign(
-        { id: user._id, email: user.email, status: 1, role: 1 },
-        JWT_SECRET,
-      );
+      const token = testToken(user._id);
 
       const res = await request(httpServer)
         .post("/graphql")

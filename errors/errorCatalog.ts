@@ -49,6 +49,46 @@ export const ERROR_CATALOG = {
     message: "Service temporarily unavailable",
     expected: true,
   },
+  AUTH_TOKEN_INVALID: {
+    httpStatus: 401,
+    message: "Invalid authentication token",
+    expected: true,
+  },
+  AUTH_TOKEN_EXPIRED: {
+    httpStatus: 401,
+    message: "Authentication token expired",
+    expected: true,
+  },
+  AUTH_TOKEN_REVOKED: {
+    httpStatus: 401,
+    message: "Authentication session revoked",
+    expected: true,
+  },
+  AUTH_USER_DISABLED: {
+    httpStatus: 403,
+    message: "User account disabled",
+    expected: true,
+  },
+  AUTH_PROVIDER_UNSUPPORTED: {
+    httpStatus: 403,
+    message: "Authentication provider not supported",
+    expected: true,
+  },
+  AUTH_EMAIL_NOT_VERIFIED: {
+    httpStatus: 403,
+    message: "Email address not verified",
+    expected: true,
+  },
+  AUTH_BACKEND_UNAVAILABLE: {
+    httpStatus: 503,
+    message: "Authentication service unavailable",
+    expected: true,
+  },
+  USER_NOT_SYNCED: {
+    httpStatus: 404,
+    message: "User profile not synchronized",
+    expected: true,
+  },
   INTERNAL_SERVER_ERROR: {
     httpStatus: 500,
     message: "Internal server error",

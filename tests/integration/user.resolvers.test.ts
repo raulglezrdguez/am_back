@@ -1,10 +1,9 @@
-import jwt from "jsonwebtoken";
 import request from "supertest";
 
 import { createServer } from "../../app.ts";
 import User from "../../models/user.model.ts";
-import { JWT_SECRET } from "../../config/index.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
+import { testToken } from "./auth.helper.ts";
 
 let httpServer: import("http").Server;
 let apolloServer: import("@apollo/server").ApolloServer<any>;
@@ -38,17 +37,10 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: u._id, email: "diana@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(u._id);
     const query = `{ users { id name } }`;
     const res = await request(httpServer)
       .post("/graphql")
@@ -64,17 +56,10 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: u._id, email: "diana@test.com", status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(u._id);
     const query = `{ users { id name } }`;
     const res = await request(httpServer)
       .post("/graphql")
@@ -85,7 +70,7 @@ describe("User GraphQL", () => {
   });
 
   it("users query (without token) → returns error", async () => {
-    await User.create({ name: "Eve", email: "eve@test.com", password: "1234" });
+    await User.create({ name: "Eve", email: "eve@test.com" });
     const query = `{ users { id name } }`;
     const res = await request(httpServer)
       .post("/graphql")
@@ -101,17 +86,10 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: u._id, email: "diana@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(u._id);
     const query = `{ user(id: "${u._id}") { id email name createdAt } }`;
     const res = await request(httpServer)
       .post("/graphql")
@@ -125,17 +103,10 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: u._id, email: "diana@test.com", status: 1, role: 1 },
-      JWT_SECRET,
-    );
+    const token = testToken(u._id);
     const query = `{ user(id: "${u._id}") { id name } }`;
     const res = await request(httpServer)
       .post("/graphql")
@@ -150,7 +121,6 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Eve",
       email: "eve@test.com",
-      password: "1234",
     });
     const query = `{ user(id: "${u._id}") { id name } }`;
     const res = await request(httpServer)
@@ -162,48 +132,22 @@ describe("User GraphQL", () => {
     expect(res.body.errors[0].message).toBe("Authentication required");
   });
 
-  it("signup mutation", async () => {
-    const mutation = `
-        mutation {
-          signup(input: { name: "Carlos", email: "carlos@test.com", password: "secret" }) {
-            id
-            name
-            email
-          }
-        }`;
-    const res = await request(httpServer)
-      .post("/graphql")
-      .send(gql(mutation))
-      .expect(200);
-    const user = res.body.data.signup;
-    expect(user.name).toBe("Carlos");
-    expect(user.email).toBe("carlos@test.com");
-    expect(user.password).toBeUndefined();
-  });
 
   it("updateUser mutation", async () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
     const root = await User.create({
       name: "Admin",
       email: "admin@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
 
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: root._id, email: "admin@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(root._id);
     const mutation = `
         mutation {
           updateUser(id: "${u._id}", input: { name: "Carlos", email: "carlos@test.com" }) {
@@ -227,25 +171,17 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
     const root = await User.create({
       name: "Admin",
       email: "admin@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
 
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: root._id, email: "admin@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(root._id);
     const mutation = `
         mutation {
           updateUserRole(id: "${u._id}", role: 0) {
@@ -273,25 +209,17 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
     const root = await User.create({
       name: "Admin",
       email: "admin@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
 
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: root._id, email: "admin@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(root._id);
     const mutation = `
         mutation {
           updateUserStatus(id: "${u._id}", status: 0 ) {
@@ -319,25 +247,17 @@ describe("User GraphQL", () => {
     const u = await User.create({
       name: "Diana",
       email: "diana@test.com",
-      password: "1234",
       role: 1,
       status: 1,
     });
     const root = await User.create({
       name: "Admin",
       email: "admin@test.com",
-      password: "1234",
       role: 0,
       status: 1,
     });
 
-    if (!JWT_SECRET) {
-      throw new Error("JWT_SECRET is not defined in environment variables");
-    }
-    const token = jwt.sign(
-      { id: root._id, email: "admin@test.com", status: 1, role: 0 },
-      JWT_SECRET,
-    );
+    const token = testToken(root._id);
     const mutation = `
         mutation {
           deleteUser(id: "${u._id}") {

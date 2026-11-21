@@ -28,7 +28,6 @@ const envSchema = z.object({
   MONGO_URI: z
     .string()
     .url("MONGO_URI must be a valid MongoDB connection string"),
-  JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   REDIS_URL: z.string().url("REDIS_URL must be a valid Redis connection URL"),
   APP_VERSION: z.string().default("dev"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
@@ -49,6 +48,12 @@ const envSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
   FIREBASE_SERVICE_ACCOUNT: optionalString,
+  FIREBASE_PROJECT_ID: optionalString,
+  FIREBASE_CLIENT_EMAIL: optionalString,
+  FIREBASE_PRIVATE_KEY: optionalString,
+  AUTH_ACTIVITY_TTL_DAYS: z.coerce.number().int().positive().default(180),
+  AUTH_REVOKE_ON_LOGOUT: booleanFromEnv,
+  AUTH_FIREBASE_REQUIRED: booleanFromEnv,
   METRICS_HOST: z.string().default("127.0.0.1"),
   AUDIT_HOT_RETENTION_DAYS: z.coerce.number().int().positive().default(90),
   MONGO_AUDIT_URI: optionalUrl,
@@ -97,8 +102,11 @@ export const {
   NODE_ENV,
   PORT: ENV_PORT,
   MONGO_URI,
-  JWT_SECRET,
   FIREBASE_SERVICE_ACCOUNT,
+  FIREBASE_PROJECT_ID,
+  FIREBASE_CLIENT_EMAIL,
+  FIREBASE_PRIVATE_KEY,
+  AUTH_ACTIVITY_TTL_DAYS,
   LOG_LEVEL,
   APP_VERSION,
   TRUST_PROXY,
@@ -131,6 +139,11 @@ export const AUDIT_ENABLED = parsed.data.AUDIT_ENABLED ?? true;
 // Para una reversión temporal documentada: AUDIT_FAIL_CLOSED=false.
 export const AUDIT_FAIL_CLOSED = parsed.data.AUDIT_FAIL_CLOSED ?? true;
 export const AUDIT_WRITE_CONCERN = parsed.data.AUDIT_WRITE_CONCERN;
+
+// Defaults explícitos: booleanFromEnv devuelve undefined si la variable no existe.
+export const AUTH_REVOKE_ON_LOGOUT = parsed.data.AUTH_REVOKE_ON_LOGOUT ?? true;
+export const AUTH_FIREBASE_REQUIRED =
+  parsed.data.AUTH_FIREBASE_REQUIRED ?? false;
 
 // Precedencia documentada: si AUDIT_ENABLED=false no se escribe nada y
 // AUDIT_FAIL_CLOSED no tiene efecto (no hay escritura que pueda fallar).

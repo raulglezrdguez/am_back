@@ -24,6 +24,8 @@ export function errorHandler(err: any, req: any, res: any, next: any) {
   }
 
   return res.status(info.statusCode).send({
+    success: false,
+    data: null,
     error: info.message,
     code: info.code,
     requestId: req.id,

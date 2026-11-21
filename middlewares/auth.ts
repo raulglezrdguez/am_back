@@ -1,7 +1,7 @@
-import jwt, { type JwtPayload } from "jsonwebtoken";
 import type { Request, Response, NextFunction } from "express";
+import { Types } from "mongoose";
 
-import { JWT_SECRET, NODE_ENV } from "../config/index.ts";
+import { NODE_ENV } from "../config/index.ts";
 import User from "../models/user.model.ts";
 import adminFirebase from "../config/admin.firebase.ts";
 import type { DecodedIdToken } from "firebase-admin/auth";
@@ -29,39 +29,6 @@ const auditAuth = (
   void writeAuditEvent(event, auditContext(req), { failClosed: false }).catch(
     () => undefined,
   );
-};
-
-// verifyLocalUser: separar JWT de Mongo
-const verifyLocalUser = async (token: string, req: any) => {
-  if (!JWT_SECRET) {
-    throw new Error("JWT_SECRET missing — this should have failed at startup");
-  }
-
-  let decoded: JwtPayload;
-  try {
-    decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
-  } catch (error: any) {
-    logger.debug({ err: sanitizeError(error) }, "jwt_verification_failed");
-    req.user = null;
-    return; // token inválido/exprimido: anónimo, no error de servidor
-  }
-
-  // Si Mongo falla aquí, NO lo conviertas en anónimo.
-  const dbUser = await User.findOne({
-    _id: decoded.id,
-    email: decoded.email,
-    status: 1,
-  }).lean();
-
-  req.user = dbUser
-    ? {
-        id: dbUser._id.toString(),
-        name: dbUser.name,
-        email: dbUser.email,
-        role: dbUser.role,
-        status: dbUser.status,
-      }
-    : null;
 };
 
 type FirebaseFailureReason =
@@ -123,6 +90,58 @@ const verifyFirebaseToken = async (
   }
 };
 
+/**
+ * Seam de autenticación SOLO para tests.
+ *
+ * Los tests de integración no pueden obtener ID tokens reales de Firebase sin
+ * red ni credenciales. En lugar de reintroducir `jsonwebtoken`, aceptamos
+ * `Bearer test:<objectId>` y resolvemos el usuario en Mongo. Es imposible en
+ * producción: el bloque está detrás de `NODE_ENV === "test"` y en cualquier
+ * otro entorno `test:` se trata como token inválido.
+ */
+const isTestAuthSeamEnabled = () =>
+  NODE_ENV === "test" && process.env.AUTH_TEST_SEAM === "1";
+
+const testUserFromToken = async (token: string) => {
+  if (!token.startsWith("test:")) return null;
+
+  const id = token.slice("test:".length);
+  if (!Types.ObjectId.isValid(id)) return null;
+
+  const dbUser = await User.findOne({ _id: id, status: 1 }).lean();
+  if (!dbUser) return null;
+
+  return {
+    id: String(dbUser._id),
+    name: dbUser.name,
+    email: dbUser.email,
+    role: dbUser.role ?? 1,
+    status: dbUser.status ?? 1,
+  };
+};
+
+/**
+ * Resuelve el usuario de aplicación a partir del token de Firebase.
+ *
+ * Identidad: `firebaseUid` (inmutable). El email se usa solo como fallback
+ * temporal para documentos legacy sin UID que aún no han pasado por
+ * `/api/auth/sync-user`. No se auto-provisiona: crear el perfil es
+ * responsabilidad exclusiva de `sync-user`.
+ */
+const resolveDbUser = async (firebaseUser: DecodedIdToken) => {
+  const byUid = await User.findOne({ firebaseUid: firebaseUser.uid }).lean();
+  if (byUid) return byUid;
+
+  if (firebaseUser.email_verified && firebaseUser.email) {
+    return User.findOne({
+      email: firebaseUser.email,
+      firebaseUid: null,
+    }).lean();
+  }
+
+  return null;
+};
+
 export async function authMiddleware(
   req: Request,
   res: Response,
@@ -146,15 +165,11 @@ export async function authMiddleware(
   const token = header.split(" ")[1];
 
   try {
-    await verifyLocalUser(token, req);
-
-    if (req.user) {
-      return next();
-    }
-
-    if (NODE_ENV === "test") {
-      // En tests no se llama a Firebase: evita red y credenciales reales.
-      req.user = null;
+    if (isTestAuthSeamEnabled()) {
+      // En tests no se llama a Firebase ni se aceptan JWT locales.
+      // El flag AUTH_TEST_SEAM lo define jest.config.cjs; sin él, ni siquiera
+      // con NODE_ENV=test se aceptan tokens `test:`.
+      req.user = await testUserFromToken(token);
       return next();
     }
 
@@ -170,7 +185,7 @@ export async function authMiddleware(
         reason: "AUTH_BACKEND_UNAVAILABLE",
         metadata: { method: "firebase" },
       });
-      return next(serviceUnavailable("Service temporarily unavailable"));
+      return next(serviceUnavailable());
     }
 
     if (!firebaseResult.user) {
@@ -207,57 +222,39 @@ export async function authMiddleware(
       return next();
     }
 
-    const dbUser = await User.findOne({ email: firebaseUser.email }).lean();
+    const dbUser = await resolveDbUser(firebaseUser);
 
-    if (dbUser) {
-      if (dbUser.status === 1) {
-        req.user = {
-          id: dbUser._id.toString(),
-          name: dbUser.name,
-          email: dbUser.email,
-          role: dbUser.role,
-          status: dbUser.status,
-        };
-      } else {
-        // Usuario inactivo
-        auditAuth(req, {
-          operation: "auth.user",
-          operationType: "system",
-          resourceType: "User",
-          resourceId: dbUser._id.toString(),
-          result: "denied",
-          reason: "USER_INACTIVE",
-          metadata: { method: "firebase" },
-        });
-        req.user = null;
-      }
-    } else if (firebaseUser.name && firebaseUser.email) {
-      const newDbUser = await User.create({
-        name: firebaseUser.name,
-        email: firebaseUser.email,
-        role: 1,
-        status: 0, // ⚠️ inactivo hasta aprobación manual
-      });
-
-      // Usuario provisionado automáticamente
-      auditAuth(req, {
-        operation: "auth.user.provision",
-        operationType: "system",
-        resourceType: "User",
-        resourceId: newDbUser._id.toString(),
-        result: "success",
-        metadata: { method: "firebase", provisioned: true },
-      });
-
-      req.user = null;
-    } else {
-      // Token de Firebase válido pero sin perfil utilizable (sin name/email)
+    if (!dbUser) {
+      // Perfil no sincronizado: el cliente debe llamar a POST /api/auth/sync-user.
       auditAuth(req, {
         operation: "auth.firebase.profile",
         operationType: "system",
         resourceType: "Auth",
         result: "denied",
-        reason: "PROFILE_INCOMPLETE",
+        reason: "PROFILE_NOT_SYNCED",
+        metadata: { method: "firebase" },
+      });
+      req.user = null;
+      return next();
+    }
+
+    if (dbUser.status === 1) {
+      req.user = {
+        id: String(dbUser._id),
+        name: dbUser.name,
+        email: dbUser.email,
+        role: dbUser.role ?? 1,
+        status: dbUser.status ?? 1,
+      };
+    } else {
+      // Usuario inactivo
+      auditAuth(req, {
+        operation: "auth.user",
+        operationType: "system",
+        resourceType: "User",
+        resourceId: String(dbUser._id),
+        result: "denied",
+        reason: "USER_INACTIVE",
         metadata: { method: "firebase" },
       });
       req.user = null;
@@ -274,6 +271,6 @@ export async function authMiddleware(
       reason: "AUTH_PIPELINE_ERROR",
       metadata: { method: "unknown" },
     });
-    return next(serviceUnavailable("Service temporarily unavailable"));
+    return next(serviceUnavailable());
   }
 }
