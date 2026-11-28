@@ -3,9 +3,20 @@ export type StatResult = {
   text: string;
 };
 
+export type StatNodeType =
+  | "input"
+  | "question"
+  | "http-request"
+  | "gemini-info"
+  | "gemini"
+  | "output";
+
 export type StatAnswer = {
   id: string;
   answer: string;
+  nodeType: StatNodeType;
+  questionText?: string;
+  answerType?: "RADIO" | "TEXT" | "NUMBER";
 };
 
 export type CreateStatInput = {

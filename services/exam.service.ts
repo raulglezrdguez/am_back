@@ -1,11 +1,12 @@
 import Exam from "../models/exam.model.ts";
 import Stat from "../models/stat.model.ts";
+import Diagram from "../models/diagram.model.ts";
+import mongoose from "mongoose";
+
 import { UPDATE_OPTS } from "./utils.ts";
 
 import type {
   CreateExamInput,
-  ExpressionInput,
-  QuestionInput,
   UpdateExamPropertiesInput,
 } from "../types/exam.d.ts";
 import {
@@ -18,7 +19,7 @@ import { loadPopulated } from "./load.ts";
 import { conflict, notFound } from "../errors/appError.ts";
 
 const EXAM_LIST_PROJECTION =
-  "_id title subtitle instructions description author year public createdAt";
+  "_id title subtitle instructions description author year public diagram createdAt";
 const EXAM_POPULATES = [
   { path: "author", select: "id name email role status createdAt updatedAt" },
 ];
@@ -114,158 +115,53 @@ export const updateExamProperties = async (
   return exam.toObject({ virtuals: true });
 };
 
-// Create exam expressions
-export const createExamExpression = async (
-  id: string,
-  input: ExpressionInput[],
-) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  exam.expression?.push(...input);
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
-// update exam expression
-export const updateExamExpression = async (
-  id: string,
-  input: ExpressionInput,
-) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  const expression = exam.expression?.find((expr) => expr.id === input.id);
-  if (!expression) throw notFound("Resource not found");
-
-  expression.operator = input.operator;
-  expression.value = input.value;
-  expression.label = input.label;
-  expression.reference = input.reference || "";
-  expression.variable = input.variable;
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
-// delete exam expression
-export const deleteExamExpression = async (
-  id: string,
-  expressionId: string,
-) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  const index = exam.expression?.findIndex((expr) => expr.id === expressionId);
-  if (index === -1 || index === undefined) throw notFound("Resource not found");
-
-  exam.expression?.splice(index, 1);
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
-// Create exam questions
-export const createExamQuestions = async (
-  id: string,
-  input: QuestionInput[],
-) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  exam.questions?.push(...input);
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
-// update exam question
-export const updateExamQuestion = async (id: string, input: QuestionInput) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  const question = exam.questions?.find((quest) => quest.id === input.id);
-  if (!question) throw notFound("Resource not found");
-
-  question.id = input.id;
-  question.text = input.text;
-  question.expression.id = input.expression.id;
-  question.expression.label = input.expression.label;
-  question.expression.operator = input.expression.operator;
-  question.expression.reference = input.expression.reference || "";
-  question.expression.value = input.expression.value;
-  question.expression.variable = input.expression.variable;
-  question.answer = input.answer;
-  question.reference = input.reference || "";
-  if (input.answers) {
-    question.answers?.splice(0, question.answers.length);
-    question.answers?.push(...input.answers);
-  }
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-export const updateExamQuestionId = async (
-  id: string,
-  questionId: string,
-  input: QuestionInput,
-) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  const question = exam.questions?.find((quest) => quest.id === questionId);
-  if (!question) throw notFound("Resource not found");
-
-  question.id = input.id;
-  question.text = input.text;
-  question.expression.id = input.expression.id;
-  question.expression.label = input.expression.label;
-  question.expression.operator = input.expression.operator;
-  question.expression.reference = input.expression.reference || "";
-  question.expression.value = input.expression.value;
-  question.expression.variable = input.expression.variable;
-  question.answer = input.answer;
-  question.reference = input.reference || "";
-  if (input.answers) {
-    question.answers?.splice(0, question.answers.length);
-    question.answers?.push(...input.answers);
-  }
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
-// delete exam question
-export const deleteExamQuestion = async (id: string, questionId: string) => {
-  const exam = await Exam.findById(id);
-  if (!exam || exam.deletedAt) throw notFound("Resource not found");
-
-  const index = exam.questions?.findIndex((quest) => quest.id === questionId);
-  if (index === -1 || index === undefined) throw notFound("Resource not found");
-
-  exam.questions?.splice(index, 1);
-
-  const doc = await exam.save();
-  await doc.populate(EXAM_POPULATES[0]);
-  return doc.toObject({ virtuals: true });
-};
-
 // Delete an exam
 export const deleteExam = async (id: string) => {
-  const statsCount = await Stat.countDocuments({ exam: id });
-  if (statsCount > 0) {
-    throw conflict("Conflict");
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const statsCount = await Stat.countDocuments({ exam: id }).session(
+        session,
+      );
+      if (statsCount > 0) throw conflict("Conflict");
+
+      const exam = await Exam.findByIdAndDelete(id)
+        .session(session)
+        .populate(EXAM_POPULATES[0]);
+      if (!exam) throw notFound("Resource not found");
+
+      await Diagram.deleteOne({ exam: id }, { session });
+      return exam.toObject({ virtuals: true });
+    });
+  } finally {
+    await session.endSession();
   }
+};
 
-  const exam = await Exam.findByIdAndDelete(id).populate(EXAM_POPULATES[0]);
-  if (!exam) throw notFound("Resource not found");
+// búsqueda de exámenes por pregunta (sobre Diagram.searchableQuestions)
+export const searchExamsByQuestion = async (filter: {
+  text?: string;
+  answerType?: "RADIO" | "TEXT" | "NUMBER";
+  optionValue?: string;
+}) => {
+  const elem: Record<string, any> = {};
+  if (filter.text)
+    elem.text = {
+      $regex: filter.text.replace(/[.*?^${}()|[\]\\]/g, "\\$&"),
+      $options: "i",
+    };
+  if (filter.answerType) elem.answerType = filter.answerType;
+  if (filter.optionValue) elem.optionValues = filter.optionValue;
+  if (Object.keys(elem).length === 0) return [];
 
-  return exam.toObject({ virtuals: true });
+  const diagrams = await Diagram.find({
+    searchableQuestions: { $elemMatch: elem },
+  })
+    .select("exam")
+    .lean();
+  const examIds = diagrams.map((d: any) => d.exam);
+  return Exam.find({ _id: { $in: examIds }, ...NOT_DELETED, public: true })
+    .select(EXAM_LIST_PROJECTION)
+    .populate(EXAM_POPULATES[0])
+    .lean();
 };

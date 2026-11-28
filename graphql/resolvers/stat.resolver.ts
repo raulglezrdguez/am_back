@@ -1,5 +1,4 @@
 import { asAuditId, auditResolvers } from "../audit.ts";
-import { GraphQLError } from "graphql";
 import * as statService from "../../services/stat.service.ts";
 import type { CreateStatInput, StatFilterInput } from "../../types/stat.d.ts";
 
@@ -66,6 +65,22 @@ const Query = {
       ),
     extensions: { complexity: 5 },
   },
+
+  countStatsByAnswer: {
+    resolve: (
+      _: any,
+      { questionText, answer }: { questionText: string; answer: string },
+      { currentUser }: ApolloContext,
+    ) =>
+      wrap(() =>
+        statService.countStatsByAnswer(
+          questionText,
+          answer,
+          toActor(currentUser),
+        ),
+      ),
+    extensions: { complexity: 5 },
+  },
 };
 
 const Mutation = {
@@ -110,6 +125,13 @@ export default {
         filterResult: Boolean(args.filter?.resultValue),
         filterAddress: Boolean(args.filter?.address),
         filterCompletedAt: Boolean(args.filter?.completedAt),
+      }),
+    },
+    countStatsByAnswer: {
+      resourceType: "Stat",
+      metadata: (args) => ({
+        hasQuestionText: Boolean(args.questionText),
+        hasAnswer: Boolean(args.answer),
       }),
     },
   }),

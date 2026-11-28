@@ -7,6 +7,9 @@ export const statTypeDefs = `#graphql
     type StatAnswer {
         id: String!
         answer: String!
+        nodeType: NodeType!
+        questionText: String
+        answerType: AnswerType
     }
 
     type Stat {
@@ -45,6 +48,7 @@ export const statTypeDefs = `#graphql
         getStatsByExam(id: ID!): [Stat!]! 
 
         getStats(filter: StatFilterInput): [StatOutput!]! 
+        countStatsByAnswer(questionText: String!, answer: String!): Int!
     }
 
     input StatResultInput {
@@ -55,6 +59,9 @@ export const statTypeDefs = `#graphql
     input StatAnswerInput {
         id: String!
         answer: String!
+        nodeType: NodeType!
+        questionText: String
+        answerType: AnswerType
     }
 
     input CreateStatInput {

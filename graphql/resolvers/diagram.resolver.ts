@@ -8,38 +8,48 @@ import { forbidden, notFound, unauthenticated } from "../../errors/appError.ts";
 import { gqlError } from "../authz.ts";
 
 export default {
+  Diagram: {
+    exam: (parent: any) =>
+      parent.exam && typeof parent.exam === "object" ? parent.exam : null,
+  },
   Query: {
     myDiagrams: (_: any, __: any, { currentUser }: ApolloContext) => {
       if (!currentUser) {
         return { items: [], nextCursor: null, hasMore: false };
       }
-      return diagramService.listDiagramsByAuthor(currentUser.id);
+      return diagramService.listDiagramsByExamAuthor(currentUser.id);
     },
     myDiagram: (
       _: any,
-      { id }: { id: string },
+      { examId }: { examId: string },
       { currentUser }: ApolloContext,
     ) => {
       if (!currentUser) return null;
-      return diagramService.getDiagramByAuthorId(id, currentUser.id);
+      return diagramService.getDiagramByExam(examId); // diagrama de un examen
     },
     publicDiagrams: async () =>
       (await diagramService.listPublicDiagrams()).items,
-    publicDiagram: (_: any, { id }: { id: string }) =>
-      diagramService.getPublicDiagramById(id),
+    publicDiagram: (_: any, { examId }: { examId: string }) =>
+      diagramService.getDiagramByExam(examId), // diagrama de un examen
     rootDiagrams: async (_: any, __: any, { currentUser }: ApolloContext) => {
-      if (!currentUser) return [];
-      if (currentUser.role !== 0) return [];
-      return (await diagramService.getAllDiagrams()).items;
+      if (!currentUser || currentUser.role !== 0) return [];
+      return (await diagramService.rootListDiagrams()).items;
     },
     rootDiagram: (
       _: any,
       { id }: { id: string },
       { currentUser }: ApolloContext,
     ) => {
+      if (!currentUser || currentUser.role !== 0) return null;
+      return diagramService.rootGetDiagram(id);
+    },
+    diagramByExam: (
+      _: any,
+      { examId }: { examId: string },
+      { currentUser }: ApolloContext,
+    ) => {
       if (!currentUser) return null;
-      if (currentUser.role !== 0) return null;
-      return diagramService.getDiagramById(id);
+      return diagramService.getDiagramByExam(examId);
     },
   },
   Mutation: {
@@ -49,8 +59,7 @@ export default {
       { currentUser }: ApolloContext,
     ) => {
       if (!currentUser) throw gqlError(unauthenticated());
-      const diagramInput = { ...input, author: currentUser.id };
-      return diagramService.createDiagram(diagramInput);
+      return diagramService.createDiagram(input, currentUser.id);
     },
     updateDiagram: async (
       _: any,
@@ -59,13 +68,11 @@ export default {
     ) => {
       if (!currentUser) throw gqlError(unauthenticated());
 
-      const diagram = await diagramService.getDiagramByAuthorId(
+      return diagramService.updateDiagram(
         id,
+        input as UpdateDiagramInput,
         currentUser.id,
       );
-      if (!diagram) throw gqlError(notFound("Resource not found"));
-
-      return diagramService.updateDiagram(id, input);
     },
     deleteDiagram: async (
       _: any,
@@ -74,12 +81,7 @@ export default {
     ) => {
       if (!currentUser) throw gqlError(unauthenticated());
 
-      const diagram = await diagramService.getDiagramById(id);
-      if (!diagram) throw gqlError(notFound("Resource not found"));
-      if (diagram.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return diagramService.deleteDiagram(id);
+      return diagramService.deleteDiagram(id, currentUser.id);
     },
     rootUpdateDiagram: async (
       _: any,
@@ -88,12 +90,14 @@ export default {
     ) => {
       if (!currentUser) throw gqlError(unauthenticated());
 
-      if (currentUser.role !== 0) throw gqlError(forbidden("Not allowed"));
-
-      const diagram = await diagramService.getDiagramById(id);
+      // admin: sin chequeo de autor; reusa updateDiagram con actor = autor del exam
+      const diagram = await diagramService.rootGetDiagram(id);
       if (!diagram) throw gqlError(notFound("Resource not found"));
-
-      return diagramService.updateDiagram(id, input);
+      return diagramService.updateDiagram(
+        id,
+        input as UpdateDiagramInput,
+        String((diagram.exam as any)._id ?? diagram.exam),
+      );
     },
     rootDeleteDiagram: async (
       _: any,
@@ -102,12 +106,12 @@ export default {
     ) => {
       if (!currentUser) throw gqlError(unauthenticated());
 
-      if (currentUser.role !== 0) throw gqlError(forbidden("Not allowed"));
-
-      const diagram = await diagramService.getDiagramById(id);
+      const diagram = await diagramService.rootGetDiagram(id);
       if (!diagram) throw gqlError(notFound("Resource not found"));
-
-      return diagramService.deleteDiagram(id);
+      return diagramService.deleteDiagram(
+        id,
+        String((diagram.exam as any)._id ?? diagram.exam),
+      );
     },
   },
 };

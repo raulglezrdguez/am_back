@@ -1,5 +1,6 @@
 import { closeTestDB, connectTestDB } from "./setup.ts";
 import Exam from "../../../models/exam.model.ts";
+import Diagram from "../../../models/diagram.model.ts";
 import User from "../../../models/user.model.ts";
 import Patient from "../../../models/patient.model.ts";
 import Stat from "../../../models/stat.model.ts";
@@ -47,10 +48,35 @@ describe("Stat service", () => {
         public: false,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
-      const exam1 = await Exam.create({
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
+      await Exam.create({
         title: "Public Exam",
         subtitle: "Subtitle",
         description: "Description",
@@ -58,8 +84,6 @@ describe("Stat service", () => {
         public: true,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
       const patient = await Patient.create({
         identifier: "P001",
@@ -75,7 +99,15 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date(),
         result: { value: "value", text: "text" },
-        answers: [{ id: "id", answer: "answer" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
 
       const statById = await statService.getStatById(
@@ -88,8 +120,8 @@ describe("Stat service", () => {
       expect(statById?.author._id.toString()).toBe(user._id.toString());
       expect(statById?.result?.text).toBe("text");
       expect(statById?.result?.value).toBe("value");
-      expect(statById?.answers[0].id).toBe("id");
-      expect(statById?.answers[0].answer).toBe("answer");
+      expect(statById?.answers[0].id).toBe("q1");
+      expect(statById?.answers[0].answer).toBe("si");
     });
 
     it("should get stats by patient", async () => {
@@ -107,9 +139,34 @@ describe("Stat service", () => {
         public: false,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
       const patient = await Patient.create({
         identifier: "P001",
         name: "John Doe",
@@ -132,7 +189,15 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date(),
         result: { value: "value1", text: "text1" },
-        answers: [{ id: "id1", answer: "answer1" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
       await Stat.create({
         exam: exam._id.toString(),
@@ -140,15 +205,31 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date(),
         result: { value: "value2", text: "text2" },
-        answers: [{ id: "id2", answer: "answer2" }],
+        answers: [
+          {
+            id: "q2",
+            answer: "no",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
       await Stat.create({
         exam: exam._id.toString(),
         patient: patient1._id.toString(),
         author: user._id.toString(),
         completedAt: new Date(),
-        result: { value: "value2", text: "text2" },
-        answers: [{ id: "id2", answer: "answer2" }],
+        result: { value: "value3", text: "text3" },
+        answers: [
+          {
+            id: "q3",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
 
       const page = await statService.getStatsByPatient(
@@ -160,15 +241,7 @@ describe("Stat service", () => {
       // El orden por completedAt/_id puede empatar: no usar índices fijos
       const text2Stat = page.items.find((s: any) => s.result?.text === "text2");
       expect(text2Stat).toBeDefined();
-      expect(text2Stat?.answers[0].id).toBe("id2");
-
-      // expect(text2Stat?.exam._id.toString()).toBe(exam._id.toString());
-      // expect(text2Stat?.patient._id.toString()).toBe(patient._id.toString());
-      // expect(text2Stat?.author._id.toString()).toBe(user._id.toString());
-      // expect(text2Stat?.result?.text).toBe("text2");
-      // expect(text2Stat?.result?.value).toBe("value2");
-      // expect(text2Stat?.answers[0].id).toBe("id2");
-      // expect(text2Stat?.answers[0].answer).toBe("answer2");
+      expect(text2Stat?.answers[0].id).toBe("q2");
     });
 
     it("should get stats by exam", async () => {
@@ -186,9 +259,34 @@ describe("Stat service", () => {
         public: false,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
+      const diagram1 = await Diagram.create({
+        exam: exam1._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam1._id, { diagram: diagram1._id });
       const exam2 = await Exam.create({
         title: "Public Exam",
         subtitle: "Subtitle",
@@ -197,9 +295,34 @@ describe("Stat service", () => {
         public: true,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
+      const diagram2 = await Diagram.create({
+        exam: exam2._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam2._id, { diagram: diagram2._id });
       const patient = await Patient.create({
         identifier: "P001",
         name: "John Doe",
@@ -214,7 +337,15 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date(),
         result: { value: "value1", text: "text1" },
-        answers: [{ id: "id1", answer: "answer1" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
       await Stat.create({
         exam: exam2._id.toString(),
@@ -222,7 +353,15 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date(),
         result: { value: "value2", text: "text2" },
-        answers: [{ id: "id2", answer: "answer2" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
       });
 
       const examPage = await statService.getStatsByExam(
@@ -232,14 +371,6 @@ describe("Stat service", () => {
       expect(examPage.items).toHaveLength(1);
       const firstStat = examPage.items[0];
       expect(firstStat?.result?.text).toBe("text1");
-
-      // expect(firstStat?.exam._id.toString()).toBe(exam1._id.toString());
-      // expect(firstStat?.patient._id.toString()).toBe(patient._id.toString());
-      // expect(firstStat?.author._id.toString()).toBe(user._id.toString());
-      // expect(firstStat?.result?.text).toBe("text1");
-      // expect(firstStat?.result?.value).toBe("value1");
-      // expect(firstStat?.answers[0].id).toBe("id1");
-      // expect(firstStat?.answers[0].answer).toBe("answer1");
     });
 
     it("should get stats by filter", async () => {
@@ -257,9 +388,34 @@ describe("Stat service", () => {
         public: false,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
       const patient = await Patient.create({
         identifier: "P001",
         name: "John Doe",
@@ -273,16 +429,32 @@ describe("Stat service", () => {
         author: user._id.toString(),
         completedAt: new Date("2024-01-01"),
         result: { value: "A", text: "text1" },
-        answers: [{ id: "id1", answer: "answer1" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
         address: "Address 1",
       });
-      const stat2 = await Stat.create({
+      await Stat.create({
         exam: exam._id.toString(),
         patient: patient._id.toString(),
         author: user._id.toString(),
         completedAt: new Date("2024-02-01"),
         result: { value: "B", text: "text2" },
-        answers: [{ id: "id2", answer: "answer2" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
         address: "Address 2",
       });
 
@@ -298,15 +470,6 @@ describe("Stat service", () => {
       expect(filterPage.items).toHaveLength(1);
       const filtered = filterPage.items[0];
       expect(filtered?.result?.text).toBe(stat1.result?.text);
-
-      // expect(filtered?.exam._id.toString()).toBe(exam._id.toString());
-      // expect(filtered?.patient._id.toString()).toBe(patient._id.toString());
-      // expect(filtered?.author._id.toString()).toBe(user._id.toString());
-      // expect(filtered?.result?.text).toBe(stat1.result?.text);
-      // expect(filtered?.result?.value).toBe(stat1.result?.value);
-      // expect(filtered?.answers[0].id).toBe(stat1.answers[0].id);
-      // expect(filtered?.answers[0].answer).toBe(stat1.answers[0].answer);
-      // expect(filtered?.address).toBe(stat1.address);
     });
   });
 
@@ -326,9 +489,34 @@ describe("Stat service", () => {
         public: false,
         author: `${user._id}`,
         year: 2025,
-        expression: [],
-        questions: [],
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
       const patient = await Patient.create({
         identifier: "P001",
         name: "John Doe",
@@ -343,7 +531,15 @@ describe("Stat service", () => {
         authorId: user._id.toString(),
         completedAt: new Date().toISOString(),
         result: { value: "C", text: "textC" },
-        answers: [{ id: "idC", answer: "answerC" }],
+        answers: [
+          {
+            id: "q1",
+            answer: "si",
+            nodeType: "question",
+            questionText: "¿Fumas?",
+            answerType: "RADIO",
+          },
+        ],
         address: "Address C",
       };
 

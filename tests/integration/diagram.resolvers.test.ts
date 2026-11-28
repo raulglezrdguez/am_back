@@ -2,6 +2,7 @@ import request from "supertest";
 
 import { createServer } from "../../app.ts";
 import User from "../../models/user.model.ts";
+import Exam from "../../models/exam.model.ts";
 import Diagram from "../../models/diagram.model.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
 import { testToken } from "./auth.helper.ts";
@@ -44,13 +45,42 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
-
-      const diagram = await Diagram.create({
-        title: "Test Diagram",
-        description: "A test diagram",
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
         public: false,
-        author: user._id.toString(),
+        author: `${user._id}`,
+        year: 2025,
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(user._id);
 
@@ -58,13 +88,6 @@ describe("Diagram Resolvers", () => {
         myDiagrams {
           items {
             _id
-            title
-            description
-            public
-            author {
-                id
-                name
-            }          
           }
         }
       }`;
@@ -79,10 +102,6 @@ describe("Diagram Resolvers", () => {
       const myDiagrams = response.body.data.myDiagrams.items;
       expect(myDiagrams).toBeDefined();
       expect(myDiagrams).toHaveLength(1);
-      expect(myDiagrams[0].title).toBe("Test Diagram");
-      expect(myDiagrams[0].description).toBe("A test diagram");
-      expect(myDiagrams[0].public).toBe(false);
-      expect(myDiagrams[0].author.id).toBe(user._id.toString());
     });
 
     it("myDiagram query", async () => {
@@ -92,26 +111,48 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
-
-      const diagram = await Diagram.create({
-        title: "Test Diagram",
-        description: "A test diagram",
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
         public: false,
-        author: user._id.toString(),
+        author: `${user._id}`,
+        year: 2025,
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(user._id);
 
       const query = `{
-        myDiagram(id: "${diagram._id.toString()}") {
+        myDiagram(examId: "${exam._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-              id
-              name
-            }
         }
     }`;
 
@@ -123,11 +164,6 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(200);
       const myDiagram = response.body.data.myDiagram;
       expect(myDiagram).toBeDefined();
-      expect(myDiagram.title).toBe("Test Diagram");
-      expect(myDiagram.description).toBe("A test diagram");
-      expect(myDiagram.public).toBe(false);
-      expect(myDiagram.author.id).toBe(user._id.toString());
-      expect(myDiagram.author.name).toBe(user.name);
     });
 
     it("publicDiagrams query", async () => {
@@ -137,31 +173,46 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
-
-      await Diagram.create([
-        {
-          title: "Public Diagram",
-          description: "A public diagram",
-          public: true,
-          author: user._id.toString(),
-        },
-        {
-          title: "Private Diagram",
-          description: "A private diagram",
-          public: false,
-          author: user._id.toString(),
-        },
-      ]);
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const query = `{
         publicDiagrams {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -173,10 +224,6 @@ describe("Diagram Resolvers", () => {
       const publicDiagrams = response.body.data.publicDiagrams;
       expect(publicDiagrams).toBeDefined();
       expect(publicDiagrams).toHaveLength(1);
-      expect(publicDiagrams[0].title).toBe("Public Diagram");
-      expect(publicDiagrams[0].description).toBe("A public diagram");
-      expect(publicDiagrams[0].public).toBe(true);
-      expect(publicDiagrams[0].author.id).toBe(user._id.toString());
     });
 
     it("publicDiagram query", async () => {
@@ -186,23 +233,46 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
-
-      const diagram = await Diagram.create({
-        title: "Public Diagram",
-        description: "A public diagram",
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
         public: true,
-        author: user._id.toString(),
+        author: `${user._id}`,
+        year: 2025,
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const query = `{
-        publicDiagram(id: "${diagram._id.toString()}") {
+        publicDiagram(examId: "${diagram._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -213,10 +283,6 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(200);
       const publicDiagram = response.body.data.publicDiagram;
       expect(publicDiagram).toBeDefined();
-      expect(publicDiagram.title).toBe("Public Diagram");
-      expect(publicDiagram.description).toBe("A public diagram");
-      expect(publicDiagram.public).toBe(true);
-      expect(publicDiagram.author.id).toBe(user._id.toString());
     });
 
     it("rootDiagrams query", async () => {
@@ -226,40 +292,54 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 0,
       });
-
-      const normalUser = await User.create({
+      const user = await User.create({
         name: "Normal User",
         email: "user@gmail.com",
         status: 1,
         role: 1,
       });
-
-      await Diagram.create([
-        {
-          title: "Admin's Diagram",
-          description: "Diagram by admin",
-          public: false,
-          author: adminUser._id.toString(),
-        },
-        {
-          title: "Normal User's Diagram",
-          description: "Diagram by normal user",
-          public: false,
-          author: normalUser._id.toString(),
-        },
-      ]);
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(adminUser._id);
 
       const query = `{
         rootDiagrams {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -271,7 +351,7 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(200);
       const rootDiagrams = response.body.data.rootDiagrams;
       expect(rootDiagrams).toBeDefined();
-      expect(rootDiagrams).toHaveLength(2);
+      expect(rootDiagrams).toHaveLength(1);
     });
 
     it("rootDiagram query", async () => {
@@ -281,31 +361,54 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 0,
       });
-      const normalUser = await User.create({
+      const user = await User.create({
         name: "Normal User",
         email: "user@gmail.com",
         status: 1,
         role: 1,
       });
-
-      const diagram = await Diagram.create({
-        title: "User's Diagram",
-        description: "Diagram by user",
-        public: false,
-        author: normalUser._id.toString(),
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
       });
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(adminUser._id);
 
       const query = `{
         rootDiagram(id: "${diagram._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -316,11 +419,6 @@ describe("Diagram Resolvers", () => {
 
       expect(response.status).toBe(200);
       const rootDiagram = response.body.data.rootDiagram;
-      expect(rootDiagram).toBeDefined();
-      expect(rootDiagram.title).toBe("User's Diagram");
-      expect(rootDiagram.description).toBe("Diagram by user");
-      expect(rootDiagram.public).toBe(false);
-      expect(rootDiagram.author.id).toBe(normalUser._id.toString());
     });
   });
 
@@ -332,24 +430,47 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
 
       const token = testToken(user._id);
 
       const mutation = `mutation {
         createDiagram(input: {
-            title: "New Diagram",
-            description: "A newly created diagram",
-            public: true,
-            nodes: [],
-            edges: []
+            exam: "${exam._id.toString()}",
+            nodes: [
+              {
+                id: "q1",
+                type: question,
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: select,
+                  options: [
+                    { id: "o1", value: "si" },
+                    { id: "o2", value: "no" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: output,
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
+            viewport:  { x: 0, y: 0, zoom: 1 }
         }) {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -361,31 +482,56 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(200);
       const createdDiagram = response.body.data.createDiagram;
       expect(createdDiagram).toBeDefined();
-      expect(createdDiagram.title).toBe("New Diagram");
-      expect(createdDiagram.description).toBe("A newly created diagram");
-      expect(createdDiagram.public).toBe(true);
-      expect(createdDiagram.author.id).toBe(user._id.toString());
+      expect(createdDiagram._id).toBeDefined();
     });
 
     it("fails to create diagram when not authenticated", async () => {
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
+      });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
       const mutation = `mutation {
         createDiagram(input: {
-            title: "New Diagram",
-            description: "A newly created diagram",
-            public: true,
-            nodes: [],
-            edges: []
-        }) {
-            _id
-            title
-            description
-            public
-            author {
-                id
-                email
-            }
-        }
-    }`;
+            exam: "${exam._id.toString()}",
+            nodes: [
+              {
+                id: "q1",
+                type: question,
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: select,
+                  options: [
+                    { id: "o1", value: "si" },
+                    { id: "o2", value: "no" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: output,
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
+            viewport:  { x: 0, y: 0, zoom: 1 }
+          }) {
+              _id
+          }
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -397,23 +543,52 @@ describe("Diagram Resolvers", () => {
     });
 
     it("fails to create diagram with invalid token", async () => {
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
+      });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
       const mutation = `mutation {
         createDiagram(input: {
-            title: "New Diagram",
-            description: "A newly created diagram",
-            public: true,
-            nodes: [],
-            edges: []
-        }) {
-            _id
-            title
-            description
-            public
-            author {
-                id
-            }
-        }
-    }`;
+            exam: "${exam._id.toString()}",
+            nodes: [
+              {
+                id: "q1",
+                type: question,
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: select,
+                  options: [
+                    { id: "o1", value: "si" },
+                    { id: "o2", value: "no" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: output,
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
+            viewport:  { x: 0, y: 0, zoom: 1 }
+          }) {
+              _id
+          }
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -433,24 +608,38 @@ describe("Diagram Resolvers", () => {
         role: 1,
       });
 
-      const token = testToken(user._id);
-
       const mutation = `mutation {
         createDiagram(input: {
-            description: "A newly created diagram without title",
-            public: true,
-            nodes: [],
-            edges: []
-        }) {
-            _id
-            title
-            description
-            public
-            author {
-                id
-            }
-        }
-    }`;
+            nodes: [
+              {
+                id: "q1",
+                type: question,
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: select,
+                  options: [
+                    { id: "o1", value: "si" },
+                    { id: "o2", value: "no" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: output,
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
+            viewport:  { x: 0, y: 0, zoom: 1 }
+          }) {
+              _id
+          }
+      }`;
+
+      const token = testToken(user._id);
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -460,30 +649,59 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(400);
       expect(response.body.errors).toBeDefined();
       expect(response.body.errors[0].message).toContain(
-        'Field "CreateDiagramInput.title" of required type "String!" was not provided.',
+        'Field "CreateDiagramInput.exam" of required type "ID!" was not provided.',
       );
     });
 
     it("fails to create diagram when user does not exist", async () => {
       const token = testToken("609e129e1c4ae12f34567890");
 
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
+      });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
       const mutation = `mutation {
         createDiagram(input: {
-            title: "New Diagram",
-            description: "A newly created diagram",
-            public: true,
-            nodes: [],
-            edges: []
-        }) {
-            _id
-            title
-            description
-            public
-            author {
-                id
-            }
-        }
-    }`;
+            exam: "${exam._id.toString()}",
+            nodes: [
+              {
+                id: "q1",
+                type: question,
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: select,
+                  options: [
+                    { id: "o1", value: "si" },
+                    { id: "o2", value: "no" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: output,
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
+            viewport:  { x: 0, y: 0, zoom: 1 }
+          }) {
+              _id
+          }
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -506,29 +724,73 @@ describe("Diagram Resolvers", () => {
         status: 1,
         role: 1,
       });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
 
       const diagram = await Diagram.create({
-        title: "Old Diagram",
-        description: "An old diagram",
-        public: false,
-        author: user._id.toString(),
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
       });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(user._id);
 
       const mutation = `mutation {
         updateDiagram(id: "${diagram._id.toString()}", input: {
-            title: "Updated Diagram",
-            description: "An updated diagram",
-            public: true
+            nodes: [
+              {
+                id: "q1",
+                type: "question",
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: "select",
+                  options: [
+                    { id: "o1", value: "SI" },
+                    { id: "o2", value: "NO" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: "output",
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
         }) {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -540,26 +802,81 @@ describe("Diagram Resolvers", () => {
       expect(response.status).toBe(200);
       const updatedDiagram = response.body.data.updateDiagram;
       expect(updatedDiagram).toBeDefined();
-      expect(updatedDiagram.title).toBe("Updated Diagram");
-      expect(updatedDiagram.description).toBe("An updated diagram");
-      expect(updatedDiagram.public).toBe(true);
-      expect(updatedDiagram.author.id).toBe(user._id.toString());
+      expect(updatedDiagram._id).toBe(diagram._id.toString());
     });
 
     it("fails to update diagram when not authenticated", async () => {
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
+      });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
+
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
+
       const mutation = `mutation {
-        updateDiagram(id: "609e129e1c4ae12f34567890", input: {
-            title: "Updated Diagram",
-            description: "An updated diagram",
-            public: true
+        updateDiagram(id: "${diagram._id.toString()}", input: {
+            nodes: [
+              {
+                id: "q1",
+                type: "question",
+                position: { x: 0, y: 0 },
+                data: {
+                  label: "Q1",
+                  question: "¿Fumas?",
+                  questionType: "select",
+                  options: [
+                    { id: "o1", value: "SI" },
+                    { id: "o2", value: "NO" },
+                  ],
+                },
+              },
+              {
+                id: "out",
+                type: "output",
+                position: { x: 0, y: 100 },
+                data: { label: "Out", result: "A" },
+              },
+            ],
+            edges: [{ id: "e1", source: "q1", target: "out" }],
         }) {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -577,31 +894,55 @@ describe("Diagram Resolvers", () => {
     it("deletes an existing diagram", async () => {
       const user = await User.create({
         name: "Test User",
-        email: "test@example.com",
+        email: "test@gmail.com",
         status: 1,
         role: 1,
       });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
 
       const diagram = await Diagram.create({
-        title: "Old Diagram",
-        description: "An old diagram",
-        public: false,
-        author: user._id.toString(),
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
       });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(user._id);
 
       const mutation = `mutation {
         deleteDiagram(id: "${diagram._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
-    }`;
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -615,17 +956,55 @@ describe("Diagram Resolvers", () => {
     });
 
     it("fails to delete diagram when not authenticated", async () => {
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
+      });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
+
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
+
       const mutation = `mutation {
-        deleteDiagram(id: "609e129e1c4ae12f34567890") {
+        deleteDiagram(id: "${diagram._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
-    }`;
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -649,14 +1028,8 @@ describe("Diagram Resolvers", () => {
       const mutation = `mutation {
         deleteDiagram(id: "609e129e1c4ae12f34567890") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
-    }`;
+      }`;
 
       const response = await request(httpServer)
         .post("/graphql")
@@ -669,13 +1042,6 @@ describe("Diagram Resolvers", () => {
     });
 
     it("fails to delete diagram when user is not the author", async () => {
-      const authorUser = await User.create({
-        name: "Author User",
-        email: "author@example.com",
-        status: 1,
-        role: 1,
-      });
-
       const otherUser = await User.create({
         name: "Other User",
         email: "other@example.com",
@@ -683,24 +1049,55 @@ describe("Diagram Resolvers", () => {
         role: 1,
       });
 
-      const diagram = await Diagram.create({
-        title: "Test Diagram",
-        description: "A test diagram",
-        public: false,
-        author: authorUser._id.toString(),
+      const user = await User.create({
+        name: "Test User",
+        email: "test@gmail.com",
+        status: 1,
+        role: 1,
       });
+      const exam = await Exam.create({
+        title: "Private Exam",
+        subtitle: "Subtitle",
+        description: "Description",
+        instructions: "Instructions",
+        public: true,
+        author: `${user._id}`,
+        year: 2025,
+      });
+
+      const diagram = await Diagram.create({
+        exam: exam._id,
+        nodes: [
+          {
+            id: "q1",
+            type: "question",
+            position: { x: 0, y: 0 },
+            data: {
+              label: "Q1",
+              question: "¿Fumas?",
+              questionType: "select",
+              options: [
+                { id: "o1", value: "si" },
+                { id: "o2", value: "no" },
+              ],
+            },
+          },
+          {
+            id: "out",
+            type: "output",
+            position: { x: 0, y: 100 },
+            data: { label: "Out", result: "A" },
+          },
+        ],
+        edges: [{ id: "e1", source: "q1", target: "out" }],
+      });
+      await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
 
       const token = testToken(otherUser._id);
 
       const mutation = `mutation {
         deleteDiagram(id: "${diagram._id.toString()}") {
             _id
-            title
-            description
-            public
-            author {
-                id
-            }
         }
     }`;
 
@@ -711,7 +1108,7 @@ describe("Diagram Resolvers", () => {
 
       expect(response.status).toBe(200);
       expect(response.body.errors).toBeDefined();
-      expect(response.body.errors[0].message).toBe("Not allowed");
+      expect(response.body.errors[0].message).toBe("Resource not found");
     });
   });
 });

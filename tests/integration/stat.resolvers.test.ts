@@ -4,6 +4,7 @@ import { createServer } from "../../app.ts";
 import User from "../../models/user.model.ts";
 import Patient from "../../models/patient.model.ts";
 import Exam from "../../models/exam.model.ts";
+import Diagram from "../../models/diagram.model.ts";
 import Stat from "../../models/stat.model.ts";
 import { closeTestDB, connectTestDB } from "./setup.ts";
 import { testToken } from "./auth.helper.ts";
@@ -53,9 +54,34 @@ describe("Stat graphql", () => {
       public: false,
       author: `${user._id}`,
       year: 2025,
-      expression: [],
-      questions: [],
     });
+    const diagram = await Diagram.create({
+      exam: exam._id,
+      nodes: [
+        {
+          id: "q1",
+          type: "question",
+          position: { x: 0, y: 0 },
+          data: {
+            label: "Q1",
+            question: "¿Fumas?",
+            questionType: "select",
+            options: [
+              { id: "o1", value: "si" },
+              { id: "o2", value: "no" },
+            ],
+          },
+        },
+        {
+          id: "out",
+          type: "output",
+          position: { x: 0, y: 100 },
+          data: { label: "Out", result: "A" },
+        },
+      ],
+      edges: [{ id: "e1", source: "q1", target: "out" }],
+    });
+    await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
     const patient = await Patient.create({
       identifier: "P123",
       name: "Alice",
@@ -68,7 +94,15 @@ describe("Stat graphql", () => {
       author: `${user._id}`,
       completedAt: new Date(),
       result: { value: "A", text: "All good" },
-      answers: [{ id: "Q1", answer: "Yes" }],
+      answers: [
+        {
+          id: "q1",
+          answer: "si",
+          nodeType: "question",
+          questionText: "¿Fumas?",
+          answerType: "RADIO",
+        },
+      ],
     });
 
     const token = testToken(user._id);
@@ -127,9 +161,34 @@ describe("Stat graphql", () => {
       public: false,
       author: `${user._id}`,
       year: 2025,
-      expression: [],
-      questions: [],
     });
+    const diagram = await Diagram.create({
+      exam: exam._id,
+      nodes: [
+        {
+          id: "q1",
+          type: "question",
+          position: { x: 0, y: 0 },
+          data: {
+            label: "Q1",
+            question: "¿Fumas?",
+            questionType: "select",
+            options: [
+              { id: "o1", value: "si" },
+              { id: "o2", value: "no" },
+            ],
+          },
+        },
+        {
+          id: "out",
+          type: "output",
+          position: { x: 0, y: 100 },
+          data: { label: "Out", result: "A" },
+        },
+      ],
+      edges: [{ id: "e1", source: "q1", target: "out" }],
+    });
+    await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
     const patient = await Patient.create({
       identifier: "P123",
       name: "Alice",
@@ -142,7 +201,15 @@ describe("Stat graphql", () => {
       author: `${user._id}`,
       completedAt: new Date(),
       result: { value: "A", text: "All good" },
-      answers: [{ id: "Q1", answer: "Yes" }],
+      answers: [
+        {
+          id: "q1",
+          answer: "si",
+          nodeType: "question",
+          questionText: "¿Fumas?",
+          answerType: "RADIO",
+        },
+      ],
     });
 
     const token = testToken(user._id);
@@ -203,9 +270,34 @@ describe("Stat graphql", () => {
       public: false,
       author: `${user._id}`,
       year: 2025,
-      expression: [],
-      questions: [],
     });
+    const diagram = await Diagram.create({
+      exam: exam._id,
+      nodes: [
+        {
+          id: "q1",
+          type: "question",
+          position: { x: 0, y: 0 },
+          data: {
+            label: "Q1",
+            question: "¿Fumas?",
+            questionType: "select",
+            options: [
+              { id: "o1", value: "si" },
+              { id: "o2", value: "no" },
+            ],
+          },
+        },
+        {
+          id: "out",
+          type: "output",
+          position: { x: 0, y: 100 },
+          data: { label: "Out", result: "A" },
+        },
+      ],
+      edges: [{ id: "e1", source: "q1", target: "out" }],
+    });
+    await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
     const patient = await Patient.create({
       identifier: "P123",
       name: "Alice",
@@ -218,7 +310,15 @@ describe("Stat graphql", () => {
       author: `${user._id}`,
       completedAt: new Date(),
       result: { value: "A", text: "All good" },
-      answers: [{ id: "Q1", answer: "Yes" }],
+      answers: [
+        {
+          id: "q1",
+          answer: "si",
+          nodeType: "question",
+          questionText: "¿Fumas?",
+          answerType: "RADIO",
+        },
+      ],
     });
 
     const token = testToken(user._id);
@@ -281,9 +381,34 @@ describe("Stat graphql", () => {
       public: false,
       author: `${user._id}`,
       year: 2025,
-      expression: [],
-      questions: [],
     });
+    const diagram = await Diagram.create({
+      exam: exam._id,
+      nodes: [
+        {
+          id: "q1",
+          type: "question",
+          position: { x: 0, y: 0 },
+          data: {
+            label: "Q1",
+            question: "¿Fumas?",
+            questionType: "select",
+            options: [
+              { id: "o1", value: "si" },
+              { id: "o2", value: "no" },
+            ],
+          },
+        },
+        {
+          id: "out",
+          type: "output",
+          position: { x: 0, y: 100 },
+          data: { label: "Out", result: "A" },
+        },
+      ],
+      edges: [{ id: "e1", source: "q1", target: "out" }],
+    });
+    await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
     const patient = await Patient.create({
       identifier: "P001",
       name: "John Doe",
@@ -297,7 +422,15 @@ describe("Stat graphql", () => {
       author: user._id.toString(),
       completedAt: new Date("2024-01-01"),
       result: { value: "A", text: "text1" },
-      answers: [{ id: "id1", answer: "answer1" }],
+      answers: [
+        {
+          id: "q1",
+          answer: "si",
+          nodeType: "question",
+          questionText: "¿Fumas?",
+          answerType: "RADIO",
+        },
+      ],
       address: "Address 1",
     });
     await Stat.create({
@@ -306,7 +439,15 @@ describe("Stat graphql", () => {
       author: user._id.toString(),
       completedAt: new Date("2024-02-01"),
       result: { value: "B", text: "text2" },
-      answers: [{ id: "id2", answer: "answer2" }],
+      answers: [
+        {
+          id: "q1",
+          answer: "si",
+          nodeType: "question",
+          questionText: "¿Fumas?",
+          answerType: "RADIO",
+        },
+      ],
       address: "Address 2",
     });
 
@@ -368,14 +509,38 @@ describe("Stat graphql", () => {
       public: false,
       author: `${user._id}`,
       year: 2025,
-      expression: [],
-      questions: [],
     });
+    const diagram = await Diagram.create({
+      exam: exam._id,
+      nodes: [
+        {
+          id: "q1",
+          type: "question",
+          position: { x: 0, y: 0 },
+          data: {
+            label: "Q1",
+            question: "¿Fumas?",
+            questionType: "select",
+            options: [
+              { id: "o1", value: "si" },
+              { id: "o2", value: "no" },
+            ],
+          },
+        },
+        {
+          id: "out",
+          type: "output",
+          position: { x: 0, y: 100 },
+          data: { label: "Out", result: "A" },
+        },
+      ],
+      edges: [{ id: "e1", source: "q1", target: "out" }],
+    });
+    await Exam.findByIdAndUpdate(exam._id, { diagram: diagram._id });
     const patient = await Patient.create({
       identifier: "P123",
       name: "Alice",
       owner: `${user._id}`,
-      public: false,
     });
 
     const token = testToken(user._id);
@@ -385,9 +550,17 @@ describe("Stat graphql", () => {
             createStat(input: {
               examId: "${exam._id.toString()}",
               patientId: "${patient._id.toString()}",
-              completedAt: "${new Date("2024-01-01")}",
+              completedAt: "${new Date("2024-01-01").toISOString()}",
               result: {value: "A", text: "B"},
-              answers: [{id: "C", answer: "D"}],
+              answers: [
+                {
+                  id: "q1",
+                  answer: "si",
+                  nodeType: question,
+                  questionText: "¿Fumas?",
+                  answerType: RADIO,
+                }
+              ],
               address: "Address A"
             }) {
               result {
@@ -399,7 +572,7 @@ describe("Stat graphql", () => {
                   answer
               }
               author {
-                  email
+                  name
               }
               exam {
                   _id
@@ -422,9 +595,9 @@ describe("Stat graphql", () => {
     expect(createStat.result.value).toBe("A");
     expect(createStat.result.text).toBe("B");
     expect(createStat.answers.length).toBe(1);
-    expect(createStat.answers[0].id).toBe("C");
-    expect(createStat.answers[0].answer).toBe("D");
-    expect(createStat.author.email).toBe(user.email);
+    expect(createStat.answers[0].id).toBe("q1");
+    expect(createStat.answers[0].answer).toBe("si");
+    expect(createStat.author.name).toBe(user.name);
     expect(createStat.exam._id.toString()).toBe(exam._id.toString());
     expect(createStat.address).toBe("Address A");
     expect(new Date(createStat.completedAt).toISOString()).toBe(

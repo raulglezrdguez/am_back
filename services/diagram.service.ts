@@ -1,6 +1,7 @@
 import Diagram from "../models/diagram.model.ts";
+import Exam from "../models/exam.model.ts";
+import Stat from "../models/stat.model.ts";
 import mongoose from "mongoose";
-import { UPDATE_OPTS } from "./utils.ts";
 
 import {
   clampLimit,
@@ -12,13 +13,9 @@ import type {
   CreateDiagramInput,
   UpdateDiagramInput,
 } from "../types/diagram.d.ts";
+import { conflict, notFound } from "../errors/appError.ts";
 
-const DIAGRAM_LIST_PROJECTION =
-  "_id title description author public createdAt updatedAt"; // ← sin nodes/edges/result
-const AUTHOR_POPULATE = "id name email role status createdAt updatedAt";
-
-// Solo para findDiagramsByNode*: el test necesita leer nodes[0]
-const DIAGRAM_NODE_SEARCH_PROJECTION = `${DIAGRAM_LIST_PROJECTION} nodes`;
+const DIAGRAM_LIST_PROJECTION = "_id exam createdAt updatedAt"; // sin nodes/edges
 
 const toDiagramPage = (rows: any[], limit: number): CursorPage<any> => {
   const hasMore = rows.length > limit;
@@ -32,18 +29,21 @@ const toDiagramPage = (rows: any[], limit: number): CursorPage<any> => {
   return { items, nextCursor, hasMore };
 };
 
-export const listDiagramsByAuthor = async (
+export const listDiagramsByExamAuthor = async (
   authorId: string,
   cursor?: string,
   limitInput?: number,
 ) => {
   const limit = clampLimit(limitInput);
+  const examIds = (
+    await Exam.find({ author: authorId, deletedAt: null }).select("_id").lean()
+  ).map((e: any) => e._id);
   const rows = await Diagram.find({
-    author: authorId,
+    exam: { $in: examIds },
     ...buildCursorFilter("createdAt", cursor),
   })
     .select(DIAGRAM_LIST_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
+    .populate("exam")
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();
@@ -55,123 +55,127 @@ export const listPublicDiagrams = async (
   limitInput?: number,
 ) => {
   const limit = clampLimit(limitInput);
-  const rows = await Diagram.find({
-    public: true,
-    ...buildCursorFilter("createdAt", cursor),
-  })
+  const rows = await Diagram.find({ ...buildCursorFilter("createdAt", cursor) })
     .select(DIAGRAM_LIST_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
+    .populate({ path: "exam", match: { public: true, deletedAt: null } })
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();
-  return toDiagramPage(rows, limit);
+  return toDiagramPage(
+    rows.filter((r: any) => r.exam),
+    limit,
+  );
 };
 
-export const getDiagramByAuthorId = async (id: string, authorId: string) => {
-  const diagram = await Diagram.findOne({ _id: id })
-    .populate("author", AUTHOR_POPULATE)
-    .lean();
-  if (diagram && String((diagram.author as any)._id) === authorId) {
-    return diagram;
+export const getDiagramByExam = async (examId: string) =>
+  Diagram.findOne({ exam: examId }).populate("exam").lean();
+
+export const createDiagram = async (
+  input: CreateDiagramInput,
+  actorId: string,
+) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const exam = await Exam.findOne({
+        _id: input.exam,
+        author: actorId,
+      }).session(session);
+      if (!exam) throw notFound("Resource not found");
+      if (exam.diagram) throw conflict("Exam already has a diagram");
+      const [diagram] = await Diagram.create(
+        [
+          {
+            exam: input.exam,
+            nodes: input.nodes ?? [],
+            edges: input.edges ?? [],
+            viewport: input.viewport,
+          },
+        ],
+        { session },
+      );
+      await Exam.findByIdAndUpdate(
+        input.exam,
+        { diagram: diagram._id },
+        { session },
+      );
+      return diagram.populate("exam");
+    });
+  } finally {
+    await session.endSession();
   }
-  return null;
 };
 
-export const getPublicDiagramById = async (id: string) => {
-  return await Diagram.findOne({ _id: id, public: true })
-    .populate("author", AUTHOR_POPULATE)
-    .lean();
+export const updateDiagram = async (
+  id: string,
+  input: UpdateDiagramInput,
+  actorId: string,
+) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const diagram = await Diagram.findById(id).session(session);
+      if (!diagram) throw notFound("Resource not found");
+      const exam = await Exam.findOne({
+        _id: diagram.exam,
+        author: actorId,
+      }).session(session);
+      if (!exam) throw notFound("Resource not found");
+      const statsCount = await Stat.countDocuments({
+        exam: diagram.exam,
+      }).session(session);
+      if (statsCount > 0)
+        throw conflict("Cannot edit diagram of an exam with stats");
+      Object.assign(diagram, input);
+      await diagram.save({ session });
+      return diagram.populate("exam");
+    });
+  } finally {
+    await session.endSession();
+  }
 };
 
-export const getAllDiagrams = async (cursor?: string, limitInput?: number) => {
+export const deleteDiagram = async (id: string, actorId: string) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const diagram = await Diagram.findById(id).session(session);
+      if (!diagram) throw notFound("Resource not found");
+      const exam = await Exam.findOne({
+        _id: diagram.exam,
+        author: actorId,
+      }).session(session);
+      if (!exam) throw notFound("Resource not found");
+      const statsCount = await Stat.countDocuments({
+        exam: diagram.exam,
+      }).session(session);
+      if (statsCount > 0)
+        throw conflict("Cannot delete diagram of an exam with stats");
+      await Exam.findByIdAndUpdate(
+        diagram.exam,
+        { $unset: { diagram: 1 } },
+        { session },
+      );
+      await Diagram.deleteOne({ _id: id }, { session });
+      return diagram;
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
+export const rootGetDiagram = async (id: string) =>
+  Diagram.findById(id).populate("exam").lean();
+export const rootListDiagrams = async (
+  cursor?: string,
+  limitInput?: number,
+) => {
   const limit = clampLimit(limitInput);
   const rows = await Diagram.find({ ...buildCursorFilter("createdAt", cursor) })
     .select(DIAGRAM_LIST_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
+    .populate("exam")
     .sort({ createdAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();
   return toDiagramPage(rows, limit);
-};
-
-export const getDiagramById = async (id: string) => {
-  return await Diagram.findOne({ _id: id })
-    .populate("author", AUTHOR_POPULATE)
-    .lean();
-};
-
-export const createDiagram = async (input: CreateDiagramInput) => {
-  const diagramInput = {
-    ...input,
-    author: new mongoose.Types.ObjectId(input.author),
-  };
-  const diagram = await Diagram.create(diagramInput);
-  return diagram.populate("author", AUTHOR_POPULATE);
-};
-
-export const updateDiagram = async (id: string, input: UpdateDiagramInput) => {
-  const diagram = await Diagram.findByIdAndUpdate(id, input, UPDATE_OPTS);
-  return diagram?.populate("author", AUTHOR_POPULATE);
-};
-
-export const deleteDiagram = async (id: string) => {
-  const diagram = await Diagram.findByIdAndDelete(id);
-  return diagram?.populate("author", AUTHOR_POPULATE);
-};
-
-export const findDiagramsByNodeType = async (
-  nodeType: string,
-  limitInput?: number,
-) => {
-  const limit = clampLimit(limitInput);
-  return await Diagram.find({
-    public: true,
-    nodes: {
-      $elemMatch: {
-        type: nodeType,
-      },
-    },
-  })
-    .select(DIAGRAM_NODE_SEARCH_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
-    .limit(limit)
-    .lean();
-};
-
-export const findDiagramsByNodeLabel = async (
-  nodeLabel: string,
-  limitInput?: number,
-) => {
-  const limit = clampLimit(limitInput);
-  return await Diagram.find({
-    public: true,
-    nodes: {
-      $elemMatch: { "data.label": nodeLabel },
-    },
-  })
-    .select(DIAGRAM_NODE_SEARCH_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
-    .limit(limit)
-    .lean();
-};
-
-export const findDiagramsByNodeTypeAndLabel = async (
-  nodeType: string,
-  nodeLabel: string,
-  limitInput?: number,
-) => {
-  const limit = clampLimit(limitInput);
-  return await Diagram.find({
-    public: true,
-    nodes: {
-      $elemMatch: {
-        type: nodeType,
-        "data.label": nodeLabel,
-      },
-    },
-  })
-    .select(DIAGRAM_NODE_SEARCH_PROJECTION)
-    .populate("author", AUTHOR_POPULATE)
-    .limit(limit)
-    .lean();
 };

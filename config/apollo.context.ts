@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import type { User } from "../types/user.d.ts";
+import type { Loaders } from "./loaders.ts";
 
 export type ApolloContext = {
   currentUser: User | null | undefined;
@@ -9,4 +10,5 @@ export type ApolloContext = {
   logger: Logger;
   operationName?: string;
   operationType?: "query" | "mutation" | "subscription";
+  loaders: Loaders;
 };

@@ -16,6 +16,7 @@ import { TRUST_PROXY } from "./config/index.ts";
 import { createRateLimitMiddlewares } from "./middlewares/rateLimit.ts";
 import { notFound } from "./errors/appError.ts";
 import { createAuthRouter } from "./api/routes/auth.routes.ts";
+import { createLoaders } from "./config/loaders.ts";
 
 export const createServer = async () => {
   const app = express();
@@ -60,6 +61,7 @@ export const createServer = async () => {
         ip: req.ip ?? null,
         userAgent: req.headers["user-agent"]?.slice(0, 256) ?? null,
         logger: req.log,
+        loaders: createLoaders(),
       }),
     }),
   );

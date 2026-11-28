@@ -9,25 +9,21 @@ import {
 import Stat from "../models/stat.model.ts";
 import Patient from "../models/patient.model.ts";
 import Exam from "../models/exam.model.ts";
+import Diagram from "../models/diagram.model.ts";
+import { conflict } from "../errors/appError.ts";
 import type {
   CreateStatInput,
-  StatAnswer,
   StatFilterInput,
   StatResult,
 } from "../types/stat.d.ts";
 
-import {
-  NotFoundError,
-  buildAuthorScope,
-  type StatActor,
-} from "./stat.policy.ts";
+import { buildAuthorScope, type StatActor } from "./stat.policy.ts";
 import { gqlError } from "../graphql/authz.ts";
 import { notFound } from "../errors/appError.ts";
 
-// Proyección mínima del examen: NO traer questions/expression
 const populateExamMinimal = {
   path: "exam",
-  select: "title subtitle year", // ← sin questions/expression
+  select: "title subtitle year",
   populate: { path: "author", select: "name" },
 };
 const populateExamFull = {
@@ -204,6 +200,51 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
       const exam = await Exam.findOne(examFilter).session(session).lean();
       if (!exam) throw gqlError(notFound("Resource not found"));
 
+      const diagram = await Diagram.findOne({ exam: input.examId })
+        .session(session)
+        .lean();
+      if (!diagram) throw gqlError(notFound("Resource not found"));
+      const nodesById = new Map(
+        ((diagram.nodes ?? []) as any[]).map((n) => [n.id as string, n]),
+      );
+      const ANSWER_TYPE_MAP: Record<string, "RADIO" | "TEXT" | "NUMBER"> = {
+        select: "RADIO",
+        text: "TEXT",
+        number: "NUMBER",
+      };
+      const answersToPersist = input.answers.map((ans) => {
+        const node = nodesById.get(ans.id);
+        if (!node) throw gqlError(notFound("Resource not found"));
+        if (ans.nodeType !== node.type)
+          throw gqlError(conflict("Answer nodeType does not match diagram"));
+        if (node.type === "question") {
+          const d = node.data as any;
+          const expected = ANSWER_TYPE_MAP[d.questionType];
+          if (ans.questionText !== d.question || ans.answerType !== expected)
+            throw gqlError(conflict("Answer does not match diagram question"));
+          if (d.questionType === "select") {
+            const valid = (d.options ?? []).some(
+              (o: any) => String(o.value) === String(ans.answer),
+            );
+            if (!valid)
+              throw gqlError(conflict("Answer is not a valid option"));
+          }
+          if (
+            d.questionType === "number" &&
+            !Number.isFinite(Number(ans.answer))
+          )
+            throw gqlError(conflict("Answer is not a valid number"));
+          return {
+            id: ans.id,
+            answer: String(ans.answer),
+            nodeType: node.type,
+            questionText: d.question,
+            answerType: expected,
+          };
+        }
+        return { id: ans.id, answer: String(ans.answer), nodeType: node.type };
+      });
+
       const [doc] = await Stat.create(
         [
           {
@@ -215,10 +256,7 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
               value: input.result.value,
               text: input.result.text,
             } as StatResult,
-            answers: input.answers.map(
-              (ans: StatAnswer) =>
-                ({ id: ans.id, answer: ans.answer }) as StatAnswer,
-            ),
+            answers: answersToPersist,
             address: input.address,
           },
         ],
@@ -239,3 +277,13 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
     await session.endSession();
   }
 };
+
+export const countStatsByAnswer = async (
+  questionText: string,
+  answer: string,
+  actor: StatActor,
+) =>
+  Stat.countDocuments({
+    ...buildAuthorScope(actor),
+    answers: { $elemMatch: { questionText, answer } },
+  });

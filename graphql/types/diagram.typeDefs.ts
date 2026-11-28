@@ -1,18 +1,5 @@
 export const diagramTypeDefs = `#graphql
-
     scalar JSONObject
-
-    type Result {
-        label: String!
-        value: String!
-        reference: String
-    }
-
-    input ResultInput {
-        label: String!
-        value: String!
-        reference: String
-    }
     
     type NodePosition {
         x: Float!
@@ -24,9 +11,6 @@ export const diagramTypeDefs = `#graphql
         type: String!  
         position: NodePosition!
         data: JSONObject 
-        # Puedes añadir otras propiedades de React Flow aquí (ej. selected, hidden)
-        # width: Int
-        # height: Int
     }
 
     type FlowEdge {
@@ -34,9 +18,6 @@ export const diagramTypeDefs = `#graphql
         source: String!  # ID del nodo de origen
         target: String!  # ID del nodo de destino
         type: String
-        # sourceHandle: String
-        # targetHandle: String
-        # animated: Boolean
         data: JSONObject
     }
 
@@ -48,15 +29,8 @@ export const diagramTypeDefs = `#graphql
 
     type Diagram {
         _id: ID!
-        title: String!
-        description: String!
-        author: User!
 
-        public: Boolean!
-
-        result: [Result]
-        
-        # Arrays de nodos y aristas
+        exam: Exam!
         nodes: [FlowNode!]!
         edges: [FlowEdge!]!
         
@@ -76,15 +50,16 @@ export const diagramTypeDefs = `#graphql
         # Obtener todos los diagramas del usuario
         myDiagrams(cursor: String, limit: Int): DiagramPage!
         # Obtener un diagrama del usuario por ID
-        myDiagram(id: ID!): Diagram
+        myDiagram(examId: ID!): Diagram
         # Obtener los diagramas públicos
         publicDiagrams: [Diagram!]!
         # Obtener un diagrama público por ID
-        publicDiagram(id: ID!): Diagram
+        publicDiagram(examId: ID!): Diagram
         # Obtener todos los diagramas para user admin (públicos y privados)
         rootDiagrams: [Diagram!]!
         # Obtener un diagrama por ID para user admin (público o privado)
         rootDiagram(id: ID!): Diagram
+        diagramByExam(examId: ID!): Diagram
     }
 
     input FlowViewportInput {
@@ -94,20 +69,13 @@ export const diagramTypeDefs = `#graphql
     }
 
     input CreateDiagramInput {
-        title: String!
-        description: String!
-        public: Boolean
-        result: [ResultInput]
-        nodes: [JSONObject!]! # Usamos JSONObject porque la entrada es compleja y variada
+        exam: ID!
+        nodes: [JSONObject!]!
         edges: [JSONObject!]!
         viewport: FlowViewportInput
     }
 
     input UpdateDiagramInput {
-        title: String
-        description: String
-        public: Boolean
-        result: [ResultInput]
         nodes: [JSONObject!] # Usamos JSONObject porque la entrada es compleja y variada
         edges: [JSONObject!]
         viewport: FlowViewportInput
@@ -124,10 +92,7 @@ export const diagramTypeDefs = `#graphql
         deleteDiagram(id: ID!): Diagram!
 
         # Modificar un diagrama como usuario root
-        rootUpdateDiagram(
-            id: ID!
-            input: UpdateDiagramInput!
-        ): Diagram!
+        rootUpdateDiagram(id: ID!, input: UpdateDiagramInput!): Diagram!
 
         # Eliminar un diagrama como usuario root
         rootDeleteDiagram(id: ID!): Diagram!

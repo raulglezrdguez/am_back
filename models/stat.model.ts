@@ -3,6 +3,16 @@ import mongoose from "mongoose";
 const Schema = mongoose.Schema;
 const ObjectId = Schema.ObjectId;
 
+const ANSWER_TYPES = ["RADIO", "TEXT", "NUMBER"] as const;
+const NODE_TYPES = [
+  "input",
+  "question",
+  "http-request",
+  "gemini-info",
+  "gemini",
+  "output",
+] as const;
+
 const statSchema = new Schema(
   {
     exam: { type: ObjectId, ref: "Exam", required: true },
@@ -17,6 +27,9 @@ const statSchema = new Schema(
       {
         id: { type: String, required: true },
         answer: { type: String, required: true },
+        nodeType: { type: String, enum: NODE_TYPES, required: true },
+        questionText: { type: String, required: false },
+        answerType: { type: String, enum: ANSWER_TYPES, required: false },
       },
     ],
     address: { type: String, required: false },
@@ -29,5 +42,7 @@ statSchema.index({ author: 1, completedAt: -1 }); // listados por autor
 statSchema.index({ exam: 1, completedAt: -1 }); // stats por examen
 statSchema.index({ patient: 1, completedAt: -1 }); // stats por paciente
 statSchema.index({ completedAt: -1 }); // listado global admin
+statSchema.index({ "answers.questionText": 1, "answers.answer": 1 });
+statSchema.index({ "answers.id": 1, "answers.answer": 1 });
 
 export default mongoose.model("Stat", statSchema);

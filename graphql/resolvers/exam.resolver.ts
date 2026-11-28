@@ -1,8 +1,6 @@
 import * as examService from "../../services/exam.service.ts";
 import type {
   CreateExamInput,
-  ExpressionInput,
-  QuestionInput,
   UpdateExamPropertiesInput,
 } from "../../types/exam.d.ts";
 import { type ApolloContext } from "../../config/apollo.context.ts";
@@ -10,6 +8,12 @@ import { forbidden, notFound, unauthenticated } from "../../errors/appError.ts";
 import { gqlError } from "../authz.ts";
 
 export default {
+  Exam: {
+    diagram: (parent: any) =>
+      parent.diagram && typeof parent.diagram === "object"
+        ? parent.diagram
+        : null,
+  },
   Query: {
     exams: async () => (await examService.listExams()).items,
     exam: (_: any, { id }: { id: string }, { currentUser }: ApolloContext) => {
@@ -22,6 +26,19 @@ export default {
       if (!currentUser) return [];
       return (await examService.listExamsByAuthor(currentUser.id)).items;
     },
+    searchExamsByQuestion: async (
+      _: any,
+      {
+        filter,
+      }: {
+        filter: {
+          text?: string;
+          answerType?: "RADIO" | "TEXT" | "NUMBER";
+          optionValue?: string;
+        };
+      },
+      __: ApolloContext,
+    ) => examService.searchExamsByQuestion(filter),
   },
 
   Mutation: {
@@ -47,108 +64,6 @@ export default {
         throw new Error("Not allowed");
 
       return examService.updateExamProperties(id, input);
-    },
-    createExamExpression: async (
-      _: any,
-      { id, input }: { id: string; input: ExpressionInput[] },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.createExamExpression(id, input);
-    },
-    updateExamExpression: async (
-      _: any,
-      { id, input }: { id: string; input: ExpressionInput },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.updateExamExpression(id, input);
-    },
-    deleteExamExpression: async (
-      _: any,
-      { id, expressionId }: { id: string; expressionId: string },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.deleteExamExpression(id, expressionId);
-    },
-    createExamQuestion: async (
-      _: any,
-      { id, input }: { id: string; input: QuestionInput[] },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.createExamQuestions(id, input);
-    },
-    updateExamQuestion: async (
-      _: any,
-      { id, input }: { id: string; input: QuestionInput },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.updateExamQuestion(id, input);
-    },
-    updateExamQuestionId: async (
-      _: any,
-      {
-        id,
-        questionId,
-        input,
-      }: { id: string; questionId: string; input: QuestionInput },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.updateExamQuestionId(id, questionId, input);
-    },
-    deleteExamQuestion: async (
-      _: any,
-      { id, questionId }: { id: string; questionId: string },
-      { currentUser }: ApolloContext,
-    ) => {
-      if (!currentUser) throw gqlError(unauthenticated());
-
-      const exam = await examService.getExamById(id, currentUser.id);
-      if (!exam) throw gqlError(notFound("Resource not found"));
-      if (exam.author._id.toString() !== currentUser.id)
-        throw gqlError(forbidden("Not allowed"));
-
-      return examService.deleteExamQuestion(id, questionId);
     },
     deleteExam: async (
       _: any,
