@@ -103,7 +103,8 @@ jobs:
 
       - name: Start MongoDB replica set
         run: |
-          docker run -d --name mongo-audit -p 27018:27017 \
+          docker network create mongo-net
+          docker run -d --name mongo-audit --network mongo-net -p 27018:27017 \
             -e MONGO_INITDB_ROOT_USERNAME=root \
             -e MONGO_INITDB_ROOT_PASSWORD=root \
             mongo:7 --replSet rs0 --bind_ip_all
@@ -114,11 +115,10 @@ jobs:
             sleep 2
           done
 
-          # Usar el nombre del contenedor (mongo-audit:27017)
+          # Ahora 'mongo-audit' se resuelve correctamente dentro de la red
           docker exec mongo-audit mongosh -u root -p root --quiet \
             --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo-audit:27017"}]})'
             
-          # Esperar a que sea PRIMARY
           for i in $(seq 1 30); do
             docker exec mongo-audit mongosh -u root -p root --quiet \
               --eval 'db.hello().isWritablePrimary' | grep -q true && break
@@ -167,8 +167,9 @@ jobs:
 
       - name: Start two Mongo replica sets (app y auditoría)
         run: |
-          docker run -d --name mongo-app  -p 27018:27017 mongo:7 --replSet rs0 --bind_ip_all
-          docker run -d --name mongo-audit -p 27019:27017 mongo:7 --replSet rs0 --bind_ip_all
+          docker network create mongo-net
+          docker run -d --name mongo-app --network mongo-net -p 27018:27017 mongo:7 --replSet rs0 --bind_ip_all
+          docker run -d --name mongo-audit --network mongo-net -p 27019:27017 mongo:7 --replSet rs0 --bind_ip_all
 
           for p in 27018 27019; do
             CONTAINER_NAME=$( [ $p = 27018 ] && echo mongo-app || echo mongo-audit )
@@ -178,11 +179,10 @@ jobs:
               sleep 2
             done
             
-            # Usar el nombre del contenedor
+            # Ahora los nombres se resuelven correctamente
             docker exec $CONTAINER_NAME mongosh --quiet \
               --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'$CONTAINER_NAME:27017'}]})"
               
-            # Esperar a que sea PRIMARY
             for i in $(seq 1 30); do
               docker exec $CONTAINER_NAME mongosh --quiet \
                 --eval 'db.hello().isWritablePrimary' | grep -q true && break
