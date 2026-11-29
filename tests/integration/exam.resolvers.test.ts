@@ -70,6 +70,13 @@ describe("Exam GraphQL", () => {
       .send(gql(query))
       .expect(200);
 
+    if (!res.body.data) {
+      console.error(
+        "GraphQL errors:",
+        JSON.stringify(res.body.errors, null, 2),
+      );
+    }
+
     const exams = res.body.data.exams;
     expect(exams).toHaveLength(1);
     expect(exams[0].title).toBe("Public Exam");
