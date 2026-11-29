@@ -27,8 +27,6 @@ jobs:
       MONGO_URI: mongodb://127.0.0.1:27017/am_test?replicaSet=rs0&directConnection=true
       MONGO_TEST_URI: mongodb://127.0.0.1:27017/am_test?replicaSet=rs0&directConnection=true
       MONGO_APP_DB: am_test
-      # Los tests corren en modo compatibilidad: la DB dedicada se prueba
-      # explícitamente en el job de integración de auditoría.
       MONGO_AUDIT_URI: ""
       REDIS_URL: redis://127.0.0.1:6379
       FIREBASE_SERVICE_ACCOUNT: test
@@ -47,8 +45,14 @@ jobs:
             if docker exec mongo-rs mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
             sleep 2
           done
+          # Usar el nombre del contenedor para que MongoDB se reconozca a sí mismo
           docker exec mongo-rs mongosh --quiet --eval \
-            'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+            'rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo-rs:27017"}]})'
+          # Esperar a que sea PRIMARY
+          for i in $(seq 1 30); do
+            if docker exec mongo-rs mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then break; fi
+            sleep 2
+          done
 
       - uses: actions/setup-node@v4
         with:
@@ -96,19 +100,31 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
       - name: Start MongoDB replica set
         run: |
           docker run -d --name mongo-audit -p 27018:27017 \
             -e MONGO_INITDB_ROOT_USERNAME=root \
             -e MONGO_INITDB_ROOT_PASSWORD=root \
             mongo:7 --replSet rs0 --bind_ip_all
+
           for i in $(seq 1 30); do
             docker exec mongo-audit mongosh -u root -p root --quiet \
               --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break
             sleep 2
           done
+
+          # Usar el nombre del contenedor (mongo-audit:27017)
           docker exec mongo-audit mongosh -u root -p root --quiet \
-            --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+            --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo-audit:27017"}]})'
+            
+          # Esperar a que sea PRIMARY
+          for i in $(seq 1 30); do
+            docker exec mongo-audit mongosh -u root -p root --quiet \
+              --eval 'db.hello().isWritablePrimary' | grep -q true && break
+            sleep 2
+          done
+
       - name: Apply roles and indexes
         env:
           MONGO_ADMIN_URI: mongodb://root:root@127.0.0.1:27018/admin?replicaSet=rs0&directConnection=true
@@ -121,6 +137,7 @@ jobs:
         run: |
           mongosh "$MONGO_ADMIN_URI" scripts/mongo-audit-roles.js
           mongosh "$MONGO_ADMIN_URI" scripts/audit-log-collection.js
+
       - name: App user cannot delete audit logs
         run: |
           set +e
@@ -128,6 +145,7 @@ jobs:
             --quiet --eval 'db.audit_logs.deleteOne({})' 2>&1)
           echo "$OUT"
           echo "$OUT" | grep -q "not authorized"
+
       - name: Audit writer is insert-only
         run: |
           mongosh "mongodb://am_audit_writer:audit-pass@127.0.0.1:27018/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
@@ -151,14 +169,25 @@ jobs:
         run: |
           docker run -d --name mongo-app  -p 27018:27017 mongo:7 --replSet rs0 --bind_ip_all
           docker run -d --name mongo-audit -p 27019:27017 mongo:7 --replSet rs0 --bind_ip_all
+
           for p in 27018 27019; do
+            CONTAINER_NAME=$( [ $p = 27018 ] && echo mongo-app || echo mongo-audit )
+            
             for i in $(seq 1 30); do
-              docker exec $( [ $p = 27018 ] && echo mongo-app || echo mongo-audit ) \
-                mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break
+              docker exec $CONTAINER_NAME mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1 && break
               sleep 2
             done
-            docker exec $( [ $p = 27018 ] && echo mongo-app || echo mongo-audit ) \
-              mongosh --quiet --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"
+            
+            # Usar el nombre del contenedor
+            docker exec $CONTAINER_NAME mongosh --quiet \
+              --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'$CONTAINER_NAME:27017'}]})"
+              
+            # Esperar a que sea PRIMARY
+            for i in $(seq 1 30); do
+              docker exec $CONTAINER_NAME mongosh --quiet \
+                --eval 'db.hello().isWritablePrimary' | grep -q true && break
+              sleep 2
+            done
           done
 
       - uses: actions/setup-node@v4
