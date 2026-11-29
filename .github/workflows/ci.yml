@@ -103,8 +103,7 @@ jobs:
 
       - name: Start MongoDB replica set
         run: |
-          docker network create mongo-net
-          docker run -d --name mongo-audit --network mongo-net -p 27018:27017 \
+          docker run -d --name mongo-audit -p 27018:27017 \
             -e MONGO_INITDB_ROOT_USERNAME=root \
             -e MONGO_INITDB_ROOT_PASSWORD=root \
             mongo:7 --replSet rs0 --bind_ip_all
@@ -115,10 +114,10 @@ jobs:
             sleep 2
           done
 
-          # Ahora 'mongo-audit' se resuelve correctamente dentro de la red
+          # Usar la IP de la puerta de enlace de Docker (172.17.0.1)
           docker exec mongo-audit mongosh -u root -p root --quiet \
-            --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo-audit:27017"}]})'
-            
+            --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"172.17.0.1:27017"}]})'
+
           for i in $(seq 1 30); do
             docker exec mongo-audit mongosh -u root -p root --quiet \
               --eval 'db.hello().isWritablePrimary' | grep -q true && break
