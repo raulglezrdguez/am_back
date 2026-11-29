@@ -23,6 +23,8 @@ COPY models ./models
 COPY services ./services
 COPY types ./types
 COPY utils ./utils
+COPY app.ts ./app.ts
+COPY index.ts ./index.ts
 RUN npm run build
 
 # Solo dependencias de producción (copiar package.json ANTES de npm ci)
