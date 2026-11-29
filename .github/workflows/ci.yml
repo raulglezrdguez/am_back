@@ -45,9 +45,9 @@ jobs:
             if docker exec mongo-rs mongosh --quiet --eval 'db.runCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
             sleep 2
           done
-          # Usar el nombre del contenedor para que MongoDB se reconozca a sí mismo
+          # Usar 127.0.0.1 para que MongoDB se reconozca a sí mismo dentro del contenedor
           docker exec mongo-rs mongosh --quiet --eval \
-            'rs.initiate({_id:"rs0",members:[{_id:0,host:"mongo-rs:27017"}]})'
+            'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
           # Esperar a que sea PRIMARY
           for i in $(seq 1 30); do
             if docker exec mongo-rs mongosh --quiet --eval 'db.hello().isWritablePrimary' | grep -q true; then break; fi
