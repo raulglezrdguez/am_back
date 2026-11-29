@@ -16,11 +16,13 @@ COPY tsconfig.json tsconfig.build.json ./
 COPY index.ts instrumentation.ts ./
 COPY api ./api
 COPY config ./config
+COPY errors ./errors
 COPY graphql ./graphql
 COPY middlewares ./middlewares
 COPY models ./models
 COPY services ./services
 COPY types ./types
+COPY utils ./utils
 RUN npm run build
 
 # Solo dependencias de producción (copiar package.json ANTES de npm ci)
