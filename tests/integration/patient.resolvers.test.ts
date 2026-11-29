@@ -317,7 +317,7 @@ describe("Patient Resolvers", () => {
               birthDate
               owner {
                 id
-                email
+                name
               }
             }
           }
@@ -330,7 +330,7 @@ describe("Patient Resolvers", () => {
       expect(createdPatient.name).toBe("John Doe");
       expect(createdPatient.birthDate).toBe("10-12-1980");
       expect(createdPatient.owner.id).toBe(user._id.toString());
-      expect(createdPatient.owner.email).toBe(user.email);
+      expect(createdPatient.owner.name).toBe(user.name);
     });
 
     it("should not create patient if not authenticated", async () => {

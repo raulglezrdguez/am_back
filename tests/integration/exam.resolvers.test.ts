@@ -64,7 +64,7 @@ describe("Exam GraphQL", () => {
       expression: [],
       questions: [],
     });
-    const query = `{ exams { _id title public author { name email } } }`;
+    const query = `{ exams { _id title public author { name } } }`;
     const res = await request(httpServer)
       .post("/graphql")
       .send(gql(query))
@@ -74,7 +74,6 @@ describe("Exam GraphQL", () => {
     expect(exams).toHaveLength(1);
     expect(exams[0].title).toBe("Public Exam");
     expect(exams[0].author.name).toBe("Bob");
-    expect(exams[0].author.email).toBe("bob@test.com");
   });
 
   it("exam Query", async () => {
@@ -124,7 +123,7 @@ describe("Exam GraphQL", () => {
 
     const token = testToken(bob._id);
 
-    let query = `{ exam(id: "${exam1._id.toString()}") { title author { email } } }`;
+    let query = `{ exam(id: "${exam1._id.toString()}") { title author { name } } }`;
     let res = await request(httpServer)
       .post("/graphql")
       .set("Authorization", `Bearer ${token}`)
@@ -132,25 +131,25 @@ describe("Exam GraphQL", () => {
       .expect(200);
     expect(res.body.data.exam).toBeDefined();
     expect(res.body.data.exam.title).toBe(exam1.title);
-    expect(res.body.data.exam.author.email).toBe(bob.email);
+    expect(res.body.data.exam.author.name).toBe(bob.name);
 
-    query = `{ exam(id: "${exam1._id.toString()}") { title author { email } } }`;
+    query = `{ exam(id: "${exam1._id.toString()}") { title author { name } } }`;
     res = await request(httpServer)
       .post("/graphql")
       .send(gql(query))
       .expect(200);
     expect(res.body.data.exam).toBeNull();
 
-    query = `{ exam(id: "${exam2._id.toString()}") { title author { email } } }`;
+    query = `{ exam(id: "${exam2._id.toString()}") { title author { name } } }`;
     res = await request(httpServer)
       .post("/graphql")
       .send(gql(query))
       .expect(200);
     expect(res.body.data.exam).toBeDefined();
     expect(res.body.data.exam.title).toBe(exam2.title);
-    expect(res.body.data.exam.author.email).toBe(ana.email);
+    expect(res.body.data.exam.author.name).toBe(ana.name);
 
-    query = `{ exam(id: "${exam2._id.toString()}") { title author { email } } }`;
+    query = `{ exam(id: "${exam2._id.toString()}") { title author { name } } }`;
     res = await request(httpServer)
       .post("/graphql")
       .set("Authorization", `Bearer ${token}`)
@@ -158,9 +157,9 @@ describe("Exam GraphQL", () => {
       .expect(200);
     expect(res.body.data.exam).toBeDefined();
     expect(res.body.data.exam.title).toBe(exam2.title);
-    expect(res.body.data.exam.author.email).toBe(ana.email);
+    expect(res.body.data.exam.author.name).toBe(ana.name);
 
-    query = `{ exam(id: "${exam3._id.toString()}") { title author { email } } }`;
+    query = `{ exam(id: "${exam3._id.toString()}") { title author { name } } }`;
     res = await request(httpServer)
       .post("/graphql")
       .set("Authorization", `Bearer ${token}`)
@@ -218,7 +217,7 @@ describe("Exam GraphQL", () => {
 
     const token = testToken(charlie._id);
 
-    const query = `{ myExams { title author { email } } }`;
+    const query = `{ myExams { title author { name } } }`;
     let res = await request(httpServer)
       .post("/graphql")
       .set("Authorization", `Bearer ${token}`)
@@ -230,7 +229,7 @@ describe("Exam GraphQL", () => {
     expect(titles).toContain("Charlie's Exam 1");
     expect(titles).toContain("Charlie's Exam 2");
     myExams.forEach((exam: any) => {
-      expect(exam.author.email).toBe(charlie.email);
+      expect(exam.author.name).toBe(charlie.name);
     });
 
     res = await request(httpServer)
