@@ -5,11 +5,8 @@ import User from "../../../models/user.model.ts";
 import * as examService from "../../../services/exam.service.ts";
 import type {
   CreateExamInput,
-  ExpressionInput,
-  QuestionInput,
   UpdateExamPropertiesInput,
 } from "../../../types/exam.d.ts";
-import { Answer, Operator } from "../../../types/exam_enums.ts";
 
 beforeAll(async () => {
   await connectTestDB();
