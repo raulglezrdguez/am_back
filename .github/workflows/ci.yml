@@ -146,7 +146,8 @@ jobs:
 
       - name: Apply roles and indexes
         env:
-          MONGO_ADMIN_URI: mongodb://root:root@127.0.0.1:27018/admin?replicaSet=rs0&directConnection=true
+          # La URI ya no apunta al host, sino que se usa dentro del contenedor
+          MONGO_ADMIN_URI: mongodb://root:root@127.0.0.1:27017/admin?replicaSet=rs0&directConnection=true
           MONGO_APP_DB: am_test
           MONGO_AUDIT_DB: am_audit
           MONGO_APP_PASSWORD: app-pass
@@ -154,25 +155,43 @@ jobs:
           MONGO_AUDIT_READER_PASSWORD: reader-pass
           MONGO_ARCHIVER_PASSWORD: archiver-pass
         run: |
-          mongosh "$MONGO_ADMIN_URI" scripts/mongo-audit-roles.js
-          mongosh "$MONGO_ADMIN_URI" scripts/audit-log-collection.js
+          # Ejecutar el script dentro del contenedor pasando las variables de entorno
+          docker exec -i \
+            -e MONGO_ADMIN_URI="$MONGO_ADMIN_URI" \
+            -e MONGO_APP_DB="$MONGO_APP_DB" \
+            -e MONGO_AUDIT_DB="$MONGO_AUDIT_DB" \
+            -e MONGO_APP_PASSWORD="$MONGO_APP_PASSWORD" \
+            -e MONGO_AUDIT_PASSWORD="$MONGO_AUDIT_PASSWORD" \
+            -e MONGO_AUDIT_READER_PASSWORD="$MONGO_AUDIT_READER_PASSWORD" \
+            -e MONGO_ARCHIVER_PASSWORD="$MONGO_ARCHIVER_PASSWORD" \
+            mongo-audit mongosh "$MONGO_ADMIN_URI" < scripts/mongo-audit-roles.js
+
+          docker exec -i \
+            -e MONGO_ADMIN_URI="$MONGO_ADMIN_URI" \
+            -e MONGO_APP_DB="$MONGO_APP_DB" \
+            -e MONGO_AUDIT_DB="$MONGO_AUDIT_DB" \
+            -e MONGO_APP_PASSWORD="$MONGO_APP_PASSWORD" \
+            -e MONGO_AUDIT_PASSWORD="$MONGO_AUDIT_PASSWORD" \
+            -e MONGO_AUDIT_READER_PASSWORD="$MONGO_AUDIT_READER_PASSWORD" \
+            -e MONGO_ARCHIVER_PASSWORD="$MONGO_ARCHIVER_PASSWORD" \
+            mongo-audit mongosh "$MONGO_ADMIN_URI" < scripts/audit-log-collection.js
 
       - name: App user cannot delete audit logs
         run: |
           set +e
-          OUT=$(mongosh "mongodb://am_app:app-pass@127.0.0.1:27018/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
+          OUT=$(docker exec mongo-audit mongosh "mongodb://am_app:app-pass@127.0.0.1:27017/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
             --quiet --eval 'db.audit_logs.deleteOne({})' 2>&1)
           echo "$OUT"
           echo "$OUT" | grep -q "not authorized"
 
       - name: Audit writer is insert-only
         run: |
-          mongosh "mongodb://am_audit_writer:audit-pass@127.0.0.1:27018/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
+          docker exec mongo-audit mongosh "mongodb://am_audit_writer:audit-pass@127.0.0.1:27017/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
             --quiet --eval 'db.audit_logs.insertOne({eventId:"ci-1",timestamp:new Date(),requestId:"ci",operation:"ci",operationType:"system",resourceType:"CI",result:"success"}); print("insert ok")' \
             | grep -q "insert ok"
 
           set +e
-          OUT=$(mongosh "mongodb://am_audit_writer:audit-pass@127.0.0.1:27018/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
+          OUT=$(docker exec mongo-audit mongosh "mongodb://am_audit_writer:audit-pass@127.0.0.1:27017/am_audit?authSource=admin&replicaSet=rs0&directConnection=true" \
             --quiet --eval 'db.audit_logs.deleteOne({})' 2>&1)
           echo "$OUT"
           echo "$OUT" | grep -q "not authorized"
