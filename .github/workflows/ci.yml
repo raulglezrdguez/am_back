@@ -105,9 +105,18 @@ jobs:
         run: |
           set -euo pipefail
 
-          docker run -d --name mongo-audit -p 27018:27017 \
-            mongo:7 --replSet rs0 --bind_ip_all --auth
+          # 1. Generar el keyFile en el host
+          openssl rand -base64 756 > mongo-keyfile
+          chmod 400 mongo-keyfile
+          # Ajustar permisos para el usuario de MongoDB en el contenedor (UID 999)
+          sudo chown 999:999 mongo-keyfile
 
+          # 2. Iniciar el contenedor montando el keyFile y pasándolo como argumento
+          docker run -d --name mongo-audit -p 27018:27017 \
+            -v $(pwd)/mongo-keyfile:/data/mongo-keyfile \
+            mongo:7 --replSet rs0 --bind_ip_all --auth --keyFile /data/mongo-keyfile
+
+          # 3. Esperar a que el contenedor esté listo
           for i in $(seq 1 30); do
             docker exec mongo-audit mongosh --quiet \
               --eval 'db.runCommand({ping:1}).ok' 2>&1 | grep -q 1 && break
@@ -118,6 +127,7 @@ jobs:
             sleep 2
           done
 
+          # 4. Iniciar el replica set (sin autenticación aún, para crear el root)
           docker exec mongo-audit mongosh --quiet \
             --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
 
@@ -127,14 +137,12 @@ jobs:
             sleep 2
           done
 
+          # 5. Crear el usuario root (ahora la autenticación está activa)
           docker exec mongo-audit mongosh --quiet --eval '
             db.getSiblingDB("admin").createUser({
               user: "root", pwd: "root",
               roles: [{ role: "root", db: "admin" }]
             })'
-
-          docker exec mongo-audit mongosh -u root -p root --authenticationDatabase admin --quiet \
-            --eval 'db.runCommand({connectionStatus:1})'
 
       - name: Apply roles and indexes
         env:
