@@ -122,24 +122,68 @@ const testUserFromToken = async (token: string) => {
 
 /**
  * Resuelve el usuario de aplicación a partir del token de Firebase.
- *
- * Identidad: `firebaseUid` (inmutable). El email se usa solo como fallback
- * temporal para documentos legacy sin UID que aún no han pasado por
- * `/api/auth/sync-user`. No se auto-provisiona: crear el perfil es
- * responsabilidad exclusiva de `sync-user`.
+ * Si no existe, lo auto-provisiona (lo crea) en la base de datos.
  */
 const resolveDbUser = async (firebaseUser: DecodedIdToken) => {
-  const byUid = await User.findOne({ firebaseUid: firebaseUser.uid }).lean();
-  if (byUid) return byUid;
+  // 1. Buscar por UID de Firebase
+  let dbUser = await User.findOne({ firebaseUid: firebaseUser.uid }).lean();
 
-  if (firebaseUser.email_verified && firebaseUser.email) {
-    return User.findOne({
+  // 2. Si no existe, intentar buscar por email (legacy)
+  if (!dbUser && firebaseUser.email_verified && firebaseUser.email) {
+    dbUser = await User.findOne({
       email: firebaseUser.email,
       firebaseUid: null,
     }).lean();
+
+    // Si lo encontramos por email, actualizamos con el UID de Firebase
+    if (dbUser) {
+      await User.updateOne(
+        { _id: dbUser._id },
+        { $set: { firebaseUid: firebaseUser.uid } },
+      );
+      dbUser.firebaseUid = firebaseUser.uid; // Actualizar objeto local
+    }
   }
 
-  return null;
+  // 3. Si aún no existe, CREARLO (Auto-provisionamiento)
+  if (!dbUser) {
+    // Extraer nombre y datos de Firebase
+    const displayName =
+      firebaseUser.name || firebaseUser.email?.split("@")[0] || "Usuario";
+
+    const newUser = await User.create({
+      firebaseUid: firebaseUser.uid,
+      name: displayName,
+      displayName: firebaseUser.name || null,
+      email: firebaseUser.email!,
+      photoURL: firebaseUser.picture || null,
+      provider:
+        firebaseUser.firebase?.sign_in_provider === "google.com"
+          ? "google.com"
+          : "password",
+      emailVerified: firebaseUser.email_verified,
+      lastLogin: new Date(),
+      role: 1, // USER por defecto
+      status: 1, // ACTIVE por defecto
+    });
+
+    // Devolvemos el documento recién creado en formato plano
+    return newUser.toObject();
+  }
+
+  // 4. Si ya existía, actualizar el lastLogin y datos que puedan haber cambiado
+  await User.updateOne(
+    { _id: dbUser._id },
+    {
+      $set: {
+        lastLogin: new Date(),
+        ...(firebaseUser.name && { displayName: firebaseUser.name }),
+        ...(firebaseUser.picture && { photoURL: firebaseUser.picture }),
+      },
+    },
+  );
+
+  return dbUser;
 };
 
 export async function authMiddleware(
