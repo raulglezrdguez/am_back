@@ -64,6 +64,9 @@ const envSchema = z.object({
     // pero es mejor normalizarlo para no depender del parser.
     .transform((value) => (value === "1" ? 1 : "majority")),
   AUDIT_ALLOW_SHARED_DB: booleanFromEnv,
+  OPENROUTER_ENCRYPTION_SECRET: z
+    .string()
+    .url("OPENROUTER_ENCRYPTION_SECRET required"),
 });
 
 const parsed = envSchema.safeParse(process.env);

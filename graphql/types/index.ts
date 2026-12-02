@@ -5,6 +5,7 @@ import { patientTypeDefs } from "./patient.typeDefs.ts";
 import { statTypeDefs } from "./stat.typeDefs.ts";
 import { diagramTypeDefs } from "./diagram.typeDefs.ts";
 import { scalarsTypeDefs } from "../scalars.ts";
+import { openRouterTypeDefs } from "./openRouter.typeDefs.ts";
 
 export const typeDefs = mergeTypeDefs([
   userTypeDefs,
@@ -13,4 +14,5 @@ export const typeDefs = mergeTypeDefs([
   statTypeDefs,
   diagramTypeDefs,
   scalarsTypeDefs,
+  openRouterTypeDefs,
 ]);

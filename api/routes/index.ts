@@ -4,6 +4,6 @@ import healthRoutes from "./health.routes.ts";
 
 const router = Router();
 
-router.use("/api", healthRoutes); // →  /api/health
+router.use("/api", healthRoutes); // ->  /api/health
 
 export default router;
