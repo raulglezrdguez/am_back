@@ -3,7 +3,7 @@ import { expressMiddleware } from "@as-integrations/express5";
 import express from "express";
 import http from "http";
 import cors from "cors";
-import * as Sentry from "@sentry/node";
+// import * as Sentry from "@sentry/node";
 
 import { createApolloServer } from "./config/apollo.ts";
 import { authMiddleware } from "./middlewares/auth.ts";
@@ -70,9 +70,9 @@ export const createServer = async () => {
   app.use((req, _res, next) => next(notFound("Resource not found")));
 
   // Sentry debe ir antes del handler propio; si no está inicializado, es no-op.
-  if (Sentry.getClient()) {
-    Sentry.setupExpressErrorHandler(app);
-  }
+  // if (Sentry.getClient()) {
+  //   Sentry.setupExpressErrorHandler(app);
+  // }
   app.use(errorHandler);
 
   return { app, httpServer, apolloServer };

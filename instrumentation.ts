@@ -43,6 +43,13 @@ if (sentryDsn) {
       }
       return breadcrumb;
     },
+    integrations: [
+      Sentry.expressIntegration({
+        shouldHandleError(error) {
+          return Number(error.statusCode ?? 500) >= 400; // Captura 4xx y 5xx
+        },
+      }),
+    ],
   });
 }
 

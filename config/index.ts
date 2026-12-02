@@ -13,7 +13,7 @@ const booleanFromEnv = z.preprocess(
     .transform((v) => (v === undefined ? undefined : v === "true")),
 );
 
-const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
+const optionalUrl = z.preprocess(emptyToUndefined, z.url().optional());
 
 const optionalString = z.preprocess(
   emptyToUndefined,
@@ -25,10 +25,8 @@ const envSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   PORT: z.coerce.number().int().positive().default(5050),
-  MONGO_URI: z
-    .string()
-    .url("MONGO_URI must be a valid MongoDB connection string"),
-  REDIS_URL: z.string().url("REDIS_URL must be a valid Redis connection URL"),
+  MONGO_URI: z.url("MONGO_URI must be a valid MongoDB connection string"),
+  REDIS_URL: z.url("REDIS_URL must be a valid Redis connection URL"),
   APP_VERSION: z.string().default("dev"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(1),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
@@ -65,8 +63,11 @@ const envSchema = z.object({
     .transform((value) => (value === "1" ? 1 : "majority")),
   AUDIT_ALLOW_SHARED_DB: booleanFromEnv,
   OPENROUTER_ENCRYPTION_SECRET: z
-    .string()
-    .url("OPENROUTER_ENCRYPTION_SECRET required"),
+    .string({ error: "OPENROUTER_ENCRYPTION_SECRET is required" })
+    .min(
+      10,
+      "OPENROUTER_ENCRYPTION_SECRET must be at least 10 characters long",
+    ),
 });
 
 const parsed = envSchema.safeParse(process.env);
