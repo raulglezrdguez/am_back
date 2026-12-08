@@ -3,13 +3,12 @@ import mongoose from "mongoose";
 const Schema = mongoose.Schema;
 const ObjectId = Schema.ObjectId;
 
-const ANSWER_TYPES = ["RADIO", "TEXT", "NUMBER"] as const;
+const ANSWER_TYPES = ["SELECT", "TEXT", "NUMBER"] as const;
 const NODE_TYPES = [
   "input",
   "question",
-  "http-request",
-  "gemini-info",
-  "gemini",
+  "http_request",
+  "open_router",
   "output",
 ] as const;
 

@@ -21,6 +21,8 @@ import { buildAuthorScope, type StatActor } from "./stat.policy.ts";
 import { gqlError } from "../graphql/authz.ts";
 import { notFound } from "../errors/appError.ts";
 
+const NOT_DELETED = { deletedAt: null };
+
 const populateExamMinimal = {
   path: "exam",
   select: "title subtitle year",
@@ -207,8 +209,8 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
       const nodesById = new Map(
         ((diagram.nodes ?? []) as any[]).map((n) => [n.id as string, n]),
       );
-      const ANSWER_TYPE_MAP: Record<string, "RADIO" | "TEXT" | "NUMBER"> = {
-        select: "RADIO",
+      const ANSWER_TYPE_MAP: Record<string, "SELECT" | "TEXT" | "NUMBER"> = {
+        select: "SELECT",
         text: "TEXT",
         number: "NUMBER",
       };
@@ -273,6 +275,26 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
     });
     if (!created) throw gqlError(notFound("Resource not found"));
     return created;
+  } finally {
+    await session.endSession();
+  }
+};
+
+export const deleteStat = async (id: string) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const stat = await Stat.findByIdAndDelete(id)
+        .session(session)
+        .select(STAT_PROJECTION)
+        .populate(populateExamMinimal)
+        .populate(populatePatientMin)
+        .populate(populateAuthorFull)
+        .lean();
+      if (!stat) throw gqlError(notFound("Resource not found"));
+
+      return stat;
+    });
   } finally {
     await session.endSession();
   }

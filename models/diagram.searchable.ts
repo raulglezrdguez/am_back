@@ -2,13 +2,7 @@
 // No importamos el tipo del cliente (@xyflow/react) para no acoplar capas.
 export type ServerNode = {
   id: string;
-  type:
-    | "input"
-    | "question"
-    | "http-request"
-    | "gemini-info"
-    | "gemini"
-    | "output";
+  type: "input" | "question" | "http_request" | "open_router" | "output";
   position: { x: number; y: number };
   data: Record<string, unknown>;
 };
@@ -22,7 +16,7 @@ type QuestionData = {
 export type SearchableQuestion = {
   nodeId: string;
   text: string;
-  answerType: "RADIO" | "TEXT" | "NUMBER";
+  answerType: "SELECT" | "TEXT" | "NUMBER";
   optionValues: string[];
 };
 
@@ -30,7 +24,7 @@ const ANSWER_TYPE_MAP: Record<
   QuestionData["questionType"],
   SearchableQuestion["answerType"]
 > = {
-  select: "RADIO",
+  select: "SELECT",
   text: "TEXT",
   number: "NUMBER",
 };

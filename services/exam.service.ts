@@ -25,17 +25,25 @@ const EXAM_POPULATES = [
 ];
 const NOT_DELETED = { deletedAt: null };
 
-// List only public exams
+// List public or author's exams
 export const listExams = async (
+  userId: string | undefined,
   cursor?: string,
   limitInput?: number,
 ): Promise<CursorPage<any>> => {
   const limit = clampLimit(limitInput);
-  const rows = await Exam.find({
-    ...NOT_DELETED,
-    public: true,
-    ...buildCursorFilter("createdAt", cursor),
-  })
+  const filter = userId
+    ? {
+        ...NOT_DELETED,
+        $or: [{ public: true }, { author: userId }],
+        ...buildCursorFilter("createdAt", cursor),
+      }
+    : {
+        ...NOT_DELETED,
+        public: true,
+        ...buildCursorFilter("createdAt", cursor),
+      };
+  const rows = await Exam.find(filter)
     .select(EXAM_LIST_PROJECTION) // ← sin questions/expression
     .populate(EXAM_POPULATES[0])
     .sort({ createdAt: -1, _id: -1 })
@@ -141,7 +149,7 @@ export const deleteExam = async (id: string) => {
 // búsqueda de exámenes por pregunta (sobre Diagram.searchableQuestions)
 export const searchExamsByQuestion = async (filter: {
   text?: string;
-  answerType?: "RADIO" | "TEXT" | "NUMBER";
+  answerType?: "SELECT" | "TEXT" | "NUMBER";
   optionValue?: string;
 }) => {
   const elem: Record<string, any> = {};

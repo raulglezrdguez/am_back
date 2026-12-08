@@ -6,9 +6,8 @@ export type StatResult = {
 export type StatNodeType =
   | "input"
   | "question"
-  | "http-request"
-  | "gemini-info"
-  | "gemini"
+  | "http_request"
+  | "open_router"
   | "output";
 
 export type StatAnswer = {
@@ -16,7 +15,7 @@ export type StatAnswer = {
   answer: string;
   nodeType: StatNodeType;
   questionText?: string;
-  answerType?: "RADIO" | "TEXT" | "NUMBER";
+  answerType?: "SELECT" | "TEXT" | "NUMBER";
 };
 
 export type CreateStatInput = {

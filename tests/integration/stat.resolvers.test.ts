@@ -100,7 +100,7 @@ describe("Stat graphql", () => {
           answer: "si",
           nodeType: "question",
           questionText: "¿Fumas?",
-          answerType: "RADIO",
+          answerType: "SELECT",
         },
       ],
     });
@@ -207,7 +207,7 @@ describe("Stat graphql", () => {
           answer: "si",
           nodeType: "question",
           questionText: "¿Fumas?",
-          answerType: "RADIO",
+          answerType: "SELECT",
         },
       ],
     });
@@ -316,7 +316,7 @@ describe("Stat graphql", () => {
           answer: "si",
           nodeType: "question",
           questionText: "¿Fumas?",
-          answerType: "RADIO",
+          answerType: "SELECT",
         },
       ],
     });
@@ -428,7 +428,7 @@ describe("Stat graphql", () => {
           answer: "si",
           nodeType: "question",
           questionText: "¿Fumas?",
-          answerType: "RADIO",
+          answerType: "SELECT",
         },
       ],
       address: "Address 1",
@@ -445,7 +445,7 @@ describe("Stat graphql", () => {
           answer: "si",
           nodeType: "question",
           questionText: "¿Fumas?",
-          answerType: "RADIO",
+          answerType: "SELECT",
         },
       ],
       address: "Address 2",
@@ -558,7 +558,7 @@ describe("Stat graphql", () => {
                   answer: "si",
                   nodeType: question,
                   questionText: "¿Fumas?",
-                  answerType: RADIO,
+                  answerType: SELECT,
                 }
               ],
               address: "Address A"

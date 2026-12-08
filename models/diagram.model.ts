@@ -10,12 +10,11 @@ const ObjectId = Schema.ObjectId;
 const NODE_TYPES = [
   "input",
   "question",
-  "http-request",
-  "gemini-info",
-  "gemini",
+  "http_request",
+  "open_router",
   "output",
 ] as const;
-const ANSWER_TYPES = ["RADIO", "TEXT", "NUMBER"] as const;
+const ANSWER_TYPES = ["SELECT", "TEXT", "NUMBER"] as const;
 
 const PositionSchema = new Schema(
   { x: { type: Number, required: true }, y: { type: Number, required: true } },
@@ -74,7 +73,6 @@ const DATA_VALIDATORS: Record<string, (d: any) => string | null> = {
     if (typeof d.result !== "string") return "result must be string";
     return null;
   },
-  "gemini-info": validateLabel,
   question: (d) => {
     if (validateLabel(d)) return "label required";
     if (typeof d.question !== "string" || !d.question)
@@ -91,7 +89,7 @@ const DATA_VALIDATORS: Record<string, (d: any) => string | null> = {
     }
     return null;
   },
-  "http-request": (d) => {
+  http_request: (d) => {
     if (validateLabel(d)) return "label required";
     if (typeof d.endpoint !== "string" || !d.endpoint)
       return "endpoint required";
@@ -101,10 +99,12 @@ const DATA_VALIDATORS: Record<string, (d: any) => string | null> = {
       return "responseType invalid";
     return null;
   },
-  gemini: (d) => {
+  open_router: (d) => {
     if (validateLabel(d)) return "label required";
     if (typeof d.prompt !== "string" || !d.prompt) return "prompt required";
     if (typeof d.model !== "string" || !d.model) return "model required";
+    if (typeof d.temperature !== "number" || !d.temperature)
+      return "temperature required";
     return null;
   },
 };

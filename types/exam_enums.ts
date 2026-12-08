@@ -8,7 +8,7 @@ export enum Operator {
 }
 
 export enum Answer {
-  RADIO = "RADIO",
+  SELECT = "SELECT",
   TEXT = "TEXT",
   NUMBER = "NUMBER",
 }

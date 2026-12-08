@@ -53,20 +53,29 @@ describe("Exam GraphQL", () => {
       expression: [],
       questions: [],
     });
+    const otherUser = await User.create({
+      name: "Anna",
+      email: "anna@test.com",
+    });
     await Exam.create({
       title: "Public Exam",
       subtitle: "Subtitle",
       description: "Description",
       instructions: "Instructions",
-      author: `${user._id}`,
+      author: `${otherUser._id}`,
       public: true,
       year: 2025,
       expression: [],
       questions: [],
     });
+
+    const token = testToken(user._id);
+
     const query = `{ exams { _id title public author { name } } }`;
+
     const res = await request(httpServer)
       .post("/graphql")
+      .set("Authorization", `Bearer ${token}`)
       .send(gql(query))
       .expect(200);
 
@@ -78,9 +87,7 @@ describe("Exam GraphQL", () => {
     }
 
     const exams = res.body.data.exams;
-    expect(exams).toHaveLength(1);
-    expect(exams[0].title).toBe("Public Exam");
-    expect(exams[0].author.name).toBe("Bob");
+    expect(exams).toHaveLength(2);
   });
 
   it("exam Query", async () => {

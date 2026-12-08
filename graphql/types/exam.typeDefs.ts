@@ -1,6 +1,6 @@
 export const examTypeDefs = `#graphql
     enum AnswerType {
-        RADIO
+        SELECT
         TEXT
         NUMBER
     }
@@ -9,8 +9,7 @@ export const examTypeDefs = `#graphql
         input
         question
         http_request
-        gemini_info
-        gemini
+        open_router
         output
     }
 

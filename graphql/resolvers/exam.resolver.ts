@@ -15,17 +15,23 @@ export default {
         : null,
   },
   Query: {
-    exams: async () => (await examService.listExams()).items,
+    exams: async (_: any, __: any, { currentUser }: ApolloContext) => {
+      if (!currentUser) return [];
+      return (await examService.listExams(currentUser?.id)).items;
+    },
+
     exam: (_: any, { id }: { id: string }, { currentUser }: ApolloContext) => {
       if (!currentUser) {
         return examService.getExamById(id, null);
       }
       return examService.getExamById(id, currentUser.id);
     },
+
     myExams: async (_: any, __: any, { currentUser }: ApolloContext) => {
       if (!currentUser) return [];
       return (await examService.listExamsByAuthor(currentUser.id)).items;
     },
+
     searchExamsByQuestion: async (
       _: any,
       {
@@ -33,7 +39,7 @@ export default {
       }: {
         filter: {
           text?: string;
-          answerType?: "RADIO" | "TEXT" | "NUMBER";
+          answerType?: "SELECT" | "TEXT" | "NUMBER";
           optionValue?: string;
         };
       },

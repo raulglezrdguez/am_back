@@ -75,5 +75,6 @@ export const statTypeDefs = `#graphql
 
     type Mutation {
         createStat(input: CreateStatInput): Stat
+        deleteStat(id: ID!): StatOutput
     }
  `;

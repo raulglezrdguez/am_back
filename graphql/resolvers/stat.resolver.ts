@@ -4,7 +4,7 @@ import type { CreateStatInput, StatFilterInput } from "../../types/stat.d.ts";
 
 import { type ApolloContext } from "../../config/apollo.context.ts";
 import { NotFoundError } from "../../services/stat.policy.ts";
-import { unauthenticated } from "../../errors/appError.ts";
+import { forbidden, notFound, unauthenticated } from "../../errors/appError.ts";
 import { gqlError } from "../authz.ts";
 
 export const toActor = (currentUser: ApolloContext["currentUser"]) => {
@@ -95,6 +95,21 @@ const Mutation = {
         toActor(currentUser),
       ),
     ),
+  deleteStat: async (
+    _: any,
+    { id }: { id: string },
+    { currentUser }: ApolloContext,
+  ) => {
+    if (!currentUser) throw gqlError(unauthenticated());
+    const stat = await statService.getStatById(id, toActor(currentUser));
+    if (!stat) throw gqlError(notFound("Resource not found"));
+    const authorId =
+      (stat.author as any)._id?.toString() ?? stat.author.toString();
+    if (currentUser.role !== 0 && authorId !== currentUser.id) {
+      throw gqlError(forbidden("Not allowed"));
+    }
+    return statService.deleteStat(id);
+  },
 };
 
 export default {
@@ -142,6 +157,15 @@ export default {
       metadata: (args) => ({
         patientId: asAuditId(args.input?.patientId),
         examId: asAuditId(args.input?.examId),
+      }),
+    },
+    deleteStat: {
+      resourceType: "Stat",
+      resourceId: (args) => asAuditId(args.id),
+      metadata: (args, result) => ({
+        statId: asAuditId(args?.id),
+        patientId: asAuditId(result?.patient?._id ?? result?.patient),
+        examId: asAuditId(result?.exam?._id ?? result?.exam),
       }),
     },
   }),
