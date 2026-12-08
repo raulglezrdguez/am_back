@@ -157,6 +157,7 @@ export const getStats = async (
     .select(STAT_PROJECTION)
     .populate(populateExamMinimal)
     .populate(populateAuthorFull)
+    .populate(populatePatientMin)
     .sort({ completedAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();

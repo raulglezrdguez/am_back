@@ -27,6 +27,7 @@ export const statTypeDefs = `#graphql
     type StatOutput {
         _id: ID!
         exam: Exam!
+        patient: Patient
         author: User!
         completedAt: Date!
         result: StatResult!
