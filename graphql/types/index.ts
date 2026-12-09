@@ -6,6 +6,7 @@ import { statTypeDefs } from "./stat.typeDefs.ts";
 import { diagramTypeDefs } from "./diagram.typeDefs.ts";
 import { scalarsTypeDefs } from "../scalars.ts";
 import { openRouterTypeDefs } from "./openRouter.typeDefs.ts";
+import { geoTypeDefs } from "./geo.typeDefs.ts";
 
 export const typeDefs = mergeTypeDefs([
   userTypeDefs,
@@ -15,4 +16,5 @@ export const typeDefs = mergeTypeDefs([
   diagramTypeDefs,
   scalarsTypeDefs,
   openRouterTypeDefs,
+  geoTypeDefs,
 ]);

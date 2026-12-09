@@ -7,6 +7,7 @@ import patientResolvers from "./patient.resolver.ts";
 import diagramResolvers from "./diagram.resolver.ts";
 import statResolvers from "./stat.resolver.ts";
 import openRouterResolvers from "./openRouter.resolver.ts";
+import geoResolver from "./geo.resolver.ts";
 
 export const resolvers = mergeResolvers([
   scalars,
@@ -16,4 +17,5 @@ export const resolvers = mergeResolvers([
   diagramResolvers,
   statResolvers,
   openRouterResolvers,
+  geoResolver,
 ]);

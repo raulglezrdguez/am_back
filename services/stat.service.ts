@@ -45,6 +45,10 @@ const populateAuthorFull = {
   path: "author",
   select: "id name email role status createdAt updatedAt",
 };
+const populateCenter = {
+  path: "center",
+  select: "id name municipalityId provinceId",
+};
 
 const STAT_PROJECTION =
   "exam patient author completedAt result answers address createdAt";
@@ -74,6 +78,7 @@ export const getStatById = async (id: string, actor: StatActor) => {
     .populate(populateExamFull)
     .populate(populatePatientMin)
     .populate(populateAuthorFull)
+    .populate(populateCenter)
     .lean();
   return stat;
 };
@@ -95,6 +100,7 @@ export const getStatsByPatient = async (
     .populate(populateExamMinimal)
     .populate(populatePatientMin)
     .populate(populateAuthorFull)
+    .populate(populateCenter)
     .sort({ completedAt: -1, _id: -1 })
     .limit(limit + 1) // +1 para saber si hay siguiente
     .lean();
@@ -121,6 +127,7 @@ export const getStatsByExam = async (
     .populate(populateExamMinimal)
     .populate(populatePatientMin)
     .populate(populateAuthorFull)
+    .populate(populateCenter)
     .sort({ completedAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();
@@ -158,6 +165,7 @@ export const getStats = async (
     .populate(populateExamMinimal)
     .populate(populateAuthorFull)
     .populate(populatePatientMin)
+    .populate(populateCenter)
     .sort({ completedAt: -1, _id: -1 })
     .limit(limit + 1)
     .lean();
@@ -291,6 +299,7 @@ export const deleteStat = async (id: string) => {
         .populate(populateExamMinimal)
         .populate(populatePatientMin)
         .populate(populateAuthorFull)
+        .populate(populateCenter)
         .lean();
       if (!stat) throw gqlError(notFound("Resource not found"));
 

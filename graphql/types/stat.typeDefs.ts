@@ -21,6 +21,7 @@ export const statTypeDefs = `#graphql
         result: StatResult!
         answers: [StatAnswer!]!
         address: String
+        center: Center
         createdAt: String!
     }
 

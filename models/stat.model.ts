@@ -32,6 +32,7 @@ const statSchema = new Schema(
       },
     ],
     address: { type: String, required: false },
+    center: { type: String, ref: "Center", required: false, match: /^\d{8}$/ },
     createdAt: { type: Date, default: Date.now },
   },
   { timestamps: true },
