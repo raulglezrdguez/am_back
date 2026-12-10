@@ -32,7 +32,13 @@ const statSchema = new Schema(
       },
     ],
     address: { type: String, required: false },
-    center: { type: String, ref: "Center", required: false, match: /^\d{8}$/ },
+    // Referencia al Center por su id de negocio (string de 8 dígitos)
+    center: {
+      type: String,
+      ref: "Center",
+      required: false,
+      match: /^\d{8}$/,
+    },
     createdAt: { type: Date, default: Date.now },
   },
   { timestamps: true },
@@ -41,6 +47,7 @@ const statSchema = new Schema(
 statSchema.index({ author: 1, completedAt: -1 }); // listados por autor
 statSchema.index({ exam: 1, completedAt: -1 }); // stats por examen
 statSchema.index({ patient: 1, completedAt: -1 }); // stats por paciente
+statSchema.index({ center: 1, completedAt: -1 }); // stats por centro
 statSchema.index({ completedAt: -1 }); // listado global admin
 statSchema.index({ "answers.questionText": 1, "answers.answer": 1 });
 statSchema.index({ "answers.id": 1, "answers.answer": 1 });

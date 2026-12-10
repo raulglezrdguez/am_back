@@ -10,6 +10,7 @@ import Stat from "../models/stat.model.ts";
 import Patient from "../models/patient.model.ts";
 import Exam from "../models/exam.model.ts";
 import Diagram from "../models/diagram.model.ts";
+import Center from "../models/geo.model.ts"; // CenterModel (default export)
 import { conflict } from "../errors/appError.ts";
 import type {
   CreateStatInput,
@@ -45,13 +46,16 @@ const populateAuthorFull = {
   path: "author",
   select: "id name email role status createdAt updatedAt",
 };
+// Center se popula por su id de negocio (string de 8 dígitos), no por _id
 const populateCenter = {
   path: "center",
-  select: "id name municipalityId provinceId",
+  select: "id name municipalityId provinceId centerType consecutive address",
+  foreignField: "id",
+  justOne: true,
 };
 
 const STAT_PROJECTION =
-  "exam patient author completedAt result answers address createdAt";
+  "exam patient author completedAt result answers address center createdAt";
 
 export type StatListOptions = {
   actor: StatActor;
@@ -102,7 +106,7 @@ export const getStatsByPatient = async (
     .populate(populateAuthorFull)
     .populate(populateCenter)
     .sort({ completedAt: -1, _id: -1 })
-    .limit(limit + 1) // +1 para saber si hay siguiente
+    .limit(limit + 1)
     .lean();
 
   return toCursorPage(items, limit, (s: any) =>
@@ -154,6 +158,7 @@ export const getStats = async (
       $options: "i",
     };
   }
+  if (filter.centerId) mongoFilter.center = filter.centerId;
   if (filter.completedAt) {
     mongoFilter.completedAt = { $lte: new Date(filter.completedAt) };
   }
@@ -176,18 +181,13 @@ export const getStats = async (
 };
 
 export const createStat = async (input: CreateStatInput, actor: StatActor) => {
-  // Refuerzo: el authorId debe ser el del actor (o admin puede crear en nombre de otro si lo permites).
   if (!actor || (actor.role !== 0 && input.authorId !== actor.id)) {
-    // Si prefieres que admin pueda crear para otros, quita esta rama.
     throw gqlError(notFound("Resource not found"));
   }
 
   const session = await mongoose.startSession();
   try {
     const created = await session.withTransaction(async () => {
-      // Validaciones dentro de la transacción (lectura consistente)
-      // El paciente debe pertenecer al actor (o ser compartido con él)
-      // Admin: puede usar cualquiera.
       const patientFilter =
         actor.role === 0
           ? { _id: input.patientId }
@@ -200,7 +200,6 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
         .lean();
       if (!patient) throw gqlError(notFound("Resource not found"));
 
-      // El examen debe existir y ser accesible (público o del actor)
       const examFilter =
         actor.role === 0
           ? { _id: input.examId }
@@ -210,6 +209,16 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
             };
       const exam = await Exam.findOne(examFilter).session(session).lean();
       if (!exam) throw gqlError(notFound("Resource not found"));
+
+      // Validar center si viene
+      if (input.centerId) {
+        if (!/^\d{8}$/.test(input.centerId))
+          throw gqlError(conflict("Invalid centerId format"));
+        const center = await Center.findOne({ id: input.centerId })
+          .session(session)
+          .lean();
+        if (!center) throw gqlError(notFound("Center not found"));
+      }
 
       const diagram = await Diagram.findOne({ exam: input.examId })
         .session(session)
@@ -269,17 +278,18 @@ export const createStat = async (input: CreateStatInput, actor: StatActor) => {
             } as StatResult,
             answers: answersToPersist,
             address: input.address,
+            center: input.centerId,
           },
         ],
         { session },
       );
 
-      // Releer populado dentro de la transacción
       return await Stat.findOne({ _id: doc._id, ...buildAuthorScope(actor) })
         .session(session)
         .populate(populateExamFull)
         .populate(populatePatientMin)
         .populate(populateAuthorFull)
+        .populate(populateCenter)
         .lean();
     });
     if (!created) throw gqlError(notFound("Resource not found"));

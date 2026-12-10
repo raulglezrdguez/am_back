@@ -139,6 +139,7 @@ export default {
         filterExam: Boolean(args.filter?.examId),
         filterResult: Boolean(args.filter?.resultValue),
         filterAddress: Boolean(args.filter?.address),
+        filterCenter: Boolean(args.filter?.centerId),
         filterCompletedAt: Boolean(args.filter?.completedAt),
       }),
     },
@@ -157,6 +158,9 @@ export default {
       metadata: (args) => ({
         patientId: asAuditId(args.input?.patientId),
         examId: asAuditId(args.input?.examId),
+        centerId: args.input?.centerId
+          ? asAuditId(args.input.centerId)
+          : undefined,
       }),
     },
     deleteStat: {
@@ -166,6 +170,11 @@ export default {
         statId: asAuditId(args?.id),
         patientId: asAuditId(result?.patient?._id ?? result?.patient),
         examId: asAuditId(result?.exam?._id ?? result?.exam),
+        centerId: result?.center?._id
+          ? asAuditId(result.center._id)
+          : result?.center
+            ? asAuditId(result.center)
+            : undefined,
       }),
     },
   }),

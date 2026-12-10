@@ -26,6 +26,7 @@ export type CreateStatInput = {
   result: StatResult;
   answers: StatAnswer[];
   address?: string;
+  centerId?: string; // id de 8 dígitos del Center (ej. "25040102")
 };
 
 export type StatFilterInput = {
@@ -33,6 +34,7 @@ export type StatFilterInput = {
   completedAt?: string;
   resultValue?: string;
   address?: string;
+  centerId?: string; // filtrar por centro
 };
 
 export type StatOutput = {
@@ -44,6 +46,7 @@ export type StatOutput = {
   answers: StatAnswer[];
   createdAt: string;
   address?: string;
+  center?: Center; // poblado
 };
 
 export type Stat = {
@@ -55,5 +58,6 @@ export type Stat = {
   result: StatResult;
   answers: StatAnswer[];
   address?: string;
+  center?: string; // id string del Center
   createdAt: string;
 };

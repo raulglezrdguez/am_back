@@ -35,6 +35,7 @@ export const statTypeDefs = `#graphql
         answers: [StatAnswer!]!
         createdAt: String!
         address: String
+        center: Center
     }
 
     input StatFilterInput {
@@ -42,6 +43,7 @@ export const statTypeDefs = `#graphql
         completedAt: Date
         resultValue: String
         address: String
+        centerId: String
     }
 
     type Query {
@@ -73,6 +75,7 @@ export const statTypeDefs = `#graphql
         result: StatResultInput!
         answers: [StatAnswerInput!]!
         address: String
+        centerId: String
     }
 
     type Mutation {
