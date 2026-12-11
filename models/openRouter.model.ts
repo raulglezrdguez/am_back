@@ -16,6 +16,9 @@ export interface IOpenRouterConfig extends Document {
 }
 
 const DEFAULT_OPENROUTER_MODELS = [
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-31b-it:free",
+  "meta/muse-ember-1.1:free",
   "google/gemini-2.5-flash",
   "google/gemini-2.5-pro",
   "google/gemini-2.0-flash-001",

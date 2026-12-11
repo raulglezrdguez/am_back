@@ -221,7 +221,7 @@ export async function executeOpenRouterForUser(
   );
 
   if (candidateModels.length === 0) {
-    candidateModels.push("google/gemini-2.5-flash");
+    candidateModels.push("google/gemma-4-31b-it:free");
   }
 
   const effectiveTemperature =
