@@ -5,7 +5,7 @@ export type DiagramNode = {
     x: number;
     y: number;
   };
-  data?: Record<string, any>;
+  data?: Record<string, any | null | undefined>;
 };
 
 export type DiagramEdge = {

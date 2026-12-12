@@ -102,7 +102,8 @@ const DATA_VALIDATORS: Record<string, (d: any) => string | null> = {
   open_router: (d) => {
     if (validateLabel(d)) return "label required";
     if (typeof d.prompt !== "string" || !d.prompt) return "prompt required";
-    if (typeof d.model !== "string" || !d.model) return "model required";
+    // if (typeof d.model !== "string" || !d.model) return "model required";
+    // if (typeof d.model !== "string") return "model required";
     if (typeof d.temperature !== "number" || !d.temperature)
       return "temperature required";
     return null;

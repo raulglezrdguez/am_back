@@ -7,7 +7,11 @@
 
 import mongoose from "mongoose";
 import * as dotenv from "dotenv";
-import { ProvinceModel, MunicipalityModel } from "../models/geo.model.ts";
+import {
+  ProvinceModel,
+  MunicipalityModel,
+  CenterModel,
+} from "../models/geo.model.ts";
 
 dotenv.config();
 
@@ -247,6 +251,33 @@ const municipalities: { id: string; name: string; provinceId: string }[] = [
   { id: "4001", name: "Isla de la Juventud", provinceId: "40" },
 ];
 
+// centros
+const centers: {
+  id: string;
+  name: string;
+  municipalityId: string;
+  provinceId: string;
+  centerType: string;
+  consecutive: string;
+}[] = [
+  {
+    id: "25010101",
+    name: "Hospital General Docente Comandante Faustino Pérez Hernández",
+    municipalityId: "2501",
+    provinceId: "25",
+    centerType: "01",
+    consecutive: "01",
+  },
+  {
+    id: "25040101",
+    name: "Hospital General Docente Mario Muñoz Monroy",
+    municipalityId: "2504",
+    provinceId: "25",
+    centerType: "01",
+    consecutive: "01",
+  },
+];
+
 // ============================================================
 // LÓGICA DE SEED
 // ============================================================
@@ -260,8 +291,9 @@ async function seed() {
 
     // 1. Limpiar colecciones (opcional, para evitar duplicados en pruebas)
     // ⚠️ Comentar en producción si no quieres borrar datos existentes
-    // await MunicipalityModel.deleteMany({});
-    // await ProvinceModel.deleteMany({});
+    await MunicipalityModel.deleteMany({});
+    await ProvinceModel.deleteMany({});
+    await CenterModel.deleteMany({});
 
     // 2. Insertar Provincias
     const provCount = await ProvinceModel.countDocuments();
@@ -280,6 +312,15 @@ async function seed() {
       console.log(`✅ Insertados ${municipalities.length} municipios`);
     } else {
       console.log(`ℹ️ Ya existen ${munCount} municipios, saltando...`);
+    }
+
+    // 3. Insertar Centros (si tuvieras datos de centros, similar a provincias y municipios)
+    const centerCount = await CenterModel.countDocuments();
+    if (centerCount === 0) {
+      await CenterModel.insertMany(centers);
+      console.log(`✅ Insertados ${centers.length} centros`);
+    } else {
+      console.log(`ℹ️ Ya existen ${centerCount} centros, saltando...`);
     }
 
     // 4. Verificación rápida
