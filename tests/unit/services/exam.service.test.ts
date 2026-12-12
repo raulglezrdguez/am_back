@@ -70,8 +70,8 @@ describe("ExamServise", () => {
       questions: [],
     });
 
-    const page = await examService.listExams();
-    expect(page.items).toHaveLength(1);
+    const page = await examService.listExams(user.id);
+    expect(page.items).toHaveLength(2);
   });
 
   it("should list exams by author", async () => {
