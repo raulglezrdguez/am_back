@@ -247,6 +247,7 @@ jobs:
           AUDIT_ENABLED: "true"
           AUDIT_FAIL_CLOSED: "true"
           OTEL_ENABLED: "false"
+          OPENROUTER_ENCRYPTION_SECRET: ci-test-secret-key-123456
         run: |
           cat > /tmp/e2e.mjs <<'EOF'
           // El script vive en /tmp: resuelve los imports contra el cwd del job.
