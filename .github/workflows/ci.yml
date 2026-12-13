@@ -27,9 +27,10 @@ jobs:
       MONGO_URI: mongodb://127.0.0.1:27017/am_test?replicaSet=rs0&directConnection=true
       MONGO_TEST_URI: mongodb://127.0.0.1:27017/am_test?replicaSet=rs0&directConnection=true
       MONGO_APP_DB: am_test
-      MONGO_AUDIT_URI: ""
+      MONGO_AUDIT_URI: mongodb://127.0.0.1:27017/am_audit?replicaSet=rs0&directConnection=true
       REDIS_URL: redis://127.0.0.1:6379
       FIREBASE_SERVICE_ACCOUNT: test
+      OPENROUTER_ENCRYPTION_SECRET: ci-test-secret-key-123456
       AUDIT_ENABLED: "true"
       AUDIT_FAIL_CLOSED: "true"
       OTEL_ENABLED: "false"
