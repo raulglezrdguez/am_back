@@ -242,7 +242,7 @@ jobs:
           NODE_ENV: production
           # OJO: connectDB rechaza "127.0.0.1" en producción. Usa localhost.
           MONGO_URI: mongodb://localhost:27018/am_test?replicaSet=rs0&directConnection=true
-          MONGO_AUDIT_URI: ""
+          MONGO_AUDIT_URI: mongodb://127.0.0.1:27017/am_audit?replicaSet=rs0&directConnection=true
           REDIS_URL: redis://127.0.0.1:6379
           AUDIT_ENABLED: "true"
           AUDIT_FAIL_CLOSED: "true"
